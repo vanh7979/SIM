@@ -1,15 +1,41 @@
+using Common.Application.Interfaces;
+using Common.Infrastructure.Repositories;
+using Common.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
+using SIM.Application;
+using SIM.Infrastructure.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+var connectionString = builder.Configuration.GetConnectionString("Sim");
 
+builder.Services.AddDbContext<SimDbContext>(options =>
+    options.UseNpgsql(connectionString));
+
+builder.Services.AddHttpClient<PrometheusService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Prometheus:BaseUrl"]!);
+});
+
+builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>)
+);
+builder.Services.AddApplication();
+
+builder.Services.AddControllers();
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "SIM API V1");
+        c.RoutePrefix = "swagger";
+    });
 }
 
 app.UseHttpsRedirection();
@@ -32,6 +58,8 @@ app.MapGet("/weatherforecast", () =>
         return forecast;
     })
     .WithName("GetWeatherForecast");
+
+app.MapControllers();
 
 app.Run();
 
