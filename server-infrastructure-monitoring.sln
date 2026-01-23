@@ -1,12 +1,12 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIM.Application", "src\SIM.Application\SIM.Application.csproj", "{E7AFB46A-0B3A-4672-8DCD-C6229F4C6F82}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIM.Application", "src\SIM\SIM.Application\SIM.Application.csproj", "{E7AFB46A-0B3A-4672-8DCD-C6229F4C6F82}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIM.Domain", "src\SIM.Domain\SIM.Domain.csproj", "{AB856A71-1737-484F-8A2E-1309D5347685}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIM.Domain", "src\SIM\SIM.Domain\SIM.Domain.csproj", "{AB856A71-1737-484F-8A2E-1309D5347685}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIM.Infrastructure", "src\SIM.Infrastructure\SIM.Infrastructure.csproj", "{C2277FEA-8053-4060-958C-6280F486748E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIM.Infrastructure", "src\SIM\SIM.Infrastructure\SIM.Infrastructure.csproj", "{C2277FEA-8053-4060-958C-6280F486748E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIM.API", "src\SIM.API\SIM.API.csproj", "{6AF36E35-8880-47AA-9630-1E32C0FBC2B9}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SIM.API", "src\SIM\SIM.API\SIM.API.csproj", "{6AF36E35-8880-47AA-9630-1E32C0FBC2B9}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{34B4A6C6-C242-48E5-8F65-8A2476F6AD53}"
 	ProjectSection(SolutionItems) = preProject
@@ -17,9 +17,9 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SIM", "SIM", "{EA3F2CE3-7E5
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Common", "Common", "{B786EB31-64C1-4410-A462-884355F08960}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common.Infrastructure", "Common.Infrastructure\Common.Infrastructure.csproj", "{AF45E928-50C6-457B-9AAA-B4378BAB62F7}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common.Infrastructure", "src\Common\Common.Infrastructure\Common.Infrastructure.csproj", "{AF45E928-50C6-457B-9AAA-B4378BAB62F7}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common.Application", "Common.Application\Common.Application.csproj", "{091EB0A5-9C62-4B22-97AC-0794CAAB86B6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common.Application", "src\Common\Common.Application\Common.Application.csproj", "{091EB0A5-9C62-4B22-97AC-0794CAAB86B6}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
