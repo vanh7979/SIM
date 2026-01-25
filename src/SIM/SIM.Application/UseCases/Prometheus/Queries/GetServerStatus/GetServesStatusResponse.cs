@@ -7,7 +7,15 @@ public class GetServersStatusResponse
     public string IpAddress { get; init; } = null!;
     public string Role { get; init; } = null!;
     public string Status { get; set; } = "UNKNOWN";
-    public double? CpuUsage { get; set; }
-
+    public ServerMetrics Metrics { get; set; } = new();
     internal string JobName { get; init; } = null!;
+}
+
+public class ServerMetrics
+{
+    public double? Cpu { get; set; }
+    public double? Memory { get; set; }
+    public double? Disk { get; set; }
+    public double? LoadAvg1m { get; set; }
+    public double? UptimeSeconds { get; set; }
 }

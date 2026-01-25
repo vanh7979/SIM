@@ -38,4 +38,38 @@ public class PrometheusService
         catch {  }
         return null;
     }
+    
+    public async Task<double?> GetMemoryUsageAsync(string jobName)
+    {
+        var query = """
+                    100 * (1 - 
+                    (node_memory_MemAvailable_bytes{job='%JOB%'} 
+                    / node_memory_MemTotal_bytes{job='%JOB%'}))
+                    """.Replace("%JOB%", jobName);
+
+        return await QueryMetricAsync(query);
+    }
+
+    public async Task<double?> GetDiskUsageAsync(string jobName)
+    {
+        var query = """
+                    100 * (1 - 
+                    (node_filesystem_free_bytes{job='%JOB%',mountpoint='/'} 
+                    / node_filesystem_size_bytes{job='%JOB%',mountpoint='/'}))
+                    """.Replace("%JOB%", jobName);
+
+        return await QueryMetricAsync(query);
+    }
+
+    public async Task<double?> GetLoadAvg1mAsync(string jobName)
+    {
+        var query = $"node_load1{{job='{jobName}'}}";
+        return await QueryMetricAsync(query);
+    }
+
+    public async Task<double?> GetUptimeSecondsAsync(string jobName)
+    {
+        var query = $"time() - node_boot_time_seconds{{job='{jobName}'}}";
+        return await QueryMetricAsync(query);
+    }
 }

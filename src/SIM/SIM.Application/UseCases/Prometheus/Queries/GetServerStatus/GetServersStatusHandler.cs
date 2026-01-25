@@ -46,7 +46,22 @@ public class GetServersStatusHandler : IRequestHandler<GetServersStatusQuery, Li
 
             if (isUp)
             {
-                server.CpuUsage = await _prometheus.GetCpuUsageAsync(server.JobName);
+                var cpuTask = _prometheus.GetCpuUsageAsync(server.JobName);
+                var memTask = _prometheus.GetMemoryUsageAsync(server.JobName);
+                var diskTask = _prometheus.GetDiskUsageAsync(server.JobName);
+                var loadTask = _prometheus.GetLoadAvg1mAsync(server.JobName);
+                var uptimeTask = _prometheus.GetUptimeSecondsAsync(server.JobName);
+
+                await Task.WhenAll(cpuTask, memTask, diskTask, loadTask, uptimeTask);
+
+                server.Metrics = new ServerMetrics
+                {
+                    Cpu = cpuTask.Result,
+                    Memory = memTask.Result,
+                    Disk = diskTask.Result,
+                    LoadAvg1m = loadTask.Result,
+                    UptimeSeconds = uptimeTask.Result
+                };
             }
         });
 
