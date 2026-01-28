@@ -33,6 +33,7 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
                 IpAddress = "101.96.66.225",
                 Role = "MONITORING",
                 JobName = "node_225",
+                AgentUrl = "http://101.96.66.225:9200",
                 IsActive = true
             },
             new Server
@@ -42,6 +43,7 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
                 IpAddress = "101.96.66.223",
                 Role = "WEB",
                 JobName = "node_223",
+                AgentUrl = "http://10.2.13.54:9200",
                 IsActive = true
             }
         );

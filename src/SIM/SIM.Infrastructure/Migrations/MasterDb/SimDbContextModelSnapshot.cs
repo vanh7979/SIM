@@ -28,6 +28,10 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AgentUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("IpAddress")
                         .IsRequired()
                         .HasColumnType("text");
@@ -55,6 +59,7 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111225"),
+                            AgentUrl = "http://101.96.66.225:9200",
                             IpAddress = "101.96.66.225",
                             IsActive = true,
                             JobName = "node_225",
@@ -64,6 +69,7 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                         new
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111223"),
+                            AgentUrl = "http://10.2.13.54:9200",
                             IpAddress = "101.96.66.223",
                             IsActive = true,
                             JobName = "node_223",

@@ -20,6 +20,7 @@ builder.Services.AddHttpClient<PrometheusService>(client =>
 
 builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>) );
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+builder.Services.AddScoped<IManagementAgentClient, ManagementAgentClient>();
 
 builder.Services.AddApplication();
 

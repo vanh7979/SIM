@@ -9,5 +9,6 @@ public class Server
     public string Role { get; init; } = null!;        
     public string JobName { get; init; } = null!;     
     public bool IsActive { get; init; } = true;
+    public string AgentUrl { get; set; } = null!;
     public ICollection<ServerAssignment> Assignments { get; init; } = new List<ServerAssignment>();
 }
