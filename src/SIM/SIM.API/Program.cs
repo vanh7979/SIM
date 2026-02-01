@@ -1,9 +1,11 @@
+using Common.Application.Alert;
 using Common.Application.Interfaces;
 using Common.Infrastructure.Repositories;
 using Common.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using SIM.API.BackgroundJobs;
 using SIM.Application;
-using SIM.Infrastructure.Persistence;
 using SIM.Infrastructure.Persistence.DbContext;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,7 +23,21 @@ builder.Services.AddHttpClient<PrometheusService>(client =>
 builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>) );
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IManagementAgentClient, ManagementAgentClient>();
+builder.Services.AddScoped<AlertEvaluator>();
+builder.Services.AddScoped<IAlertNotifier, EmailAlertNotifier>();
+builder.Services.AddScoped<MonitoringService>();
+builder.Services.AddScoped<AlertEvaluator>();
+builder.Services.AddScoped<IAlertNotifier, EmailAlertNotifier>();
+builder.Services.AddScoped<IAlertStateRepository, InMemoryAlertStateRepository>();
+builder.Services.AddHostedService<MonitoringWorker>();
 
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+
+builder.Services.AddScoped(sp => sp.GetRequiredService<IOptions<SmtpOptions>>().Value);
+builder.Services.AddScoped<IServerRepository, ServerRepository>();
+
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<SimAgentClient>();
 builder.Services.AddApplication();
 
 builder.Services.AddControllers();

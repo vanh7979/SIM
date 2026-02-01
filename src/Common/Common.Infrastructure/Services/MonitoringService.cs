@@ -1,0 +1,62 @@
+using Common.Application.Interfaces;
+using Microsoft.Extensions.Logging;
+
+namespace Common.Infrastructure.Services;
+
+public class MonitoringService
+{
+    private readonly AlertEvaluator _alertEvaluator;
+    private readonly SimAgentClient _agentClient;
+    private readonly ILogger<MonitoringService> _logger;
+    private readonly IServerRepository _serverRepo;
+
+
+    public MonitoringService(
+        AlertEvaluator alertEvaluator,
+        SimAgentClient agentClient,
+        ILogger<MonitoringService> logger, IServerRepository serverRepo)
+    {
+        _alertEvaluator = alertEvaluator;
+        _agentClient = agentClient;
+        _logger = logger;
+        _serverRepo = serverRepo;
+    }
+
+    public async Task CheckAsync(CancellationToken ct)
+    {
+        var servers = await _serverRepo.GetActiveAsync(ct);
+
+        foreach (var server in servers)
+        {
+            double cpu;
+
+            try
+            {
+                cpu = await _agentClient
+                    .GetMaxCpuAsync(server.AgentUrl, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to fetch CPU from {Server} ({Ip}) via {AgentUrl}",
+                    server.Name,
+                    server.IpAddress,
+                    server.AgentUrl);
+                continue;
+            }
+
+            _logger.LogInformation(
+                "Monitoring {Server} ({Ip}) via {AgentUrl} | CPU = {Cpu}%",
+                server.Name,
+                server.IpAddress,
+                server.AgentUrl,
+                cpu);
+
+            await _alertEvaluator.EvaluateCpuAsync(
+                server,
+                cpu,
+                ct);
+        }
+    }
+}

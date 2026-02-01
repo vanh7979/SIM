@@ -19,7 +19,13 @@
       interval: 5s
       timeout: 5s
       retries: 5
-
+  
+  mailhog:
+    image: mailhog/mailhog
+    container_name: sim-mailhog
+    ports:
+      - "1025:1025"   
+      - "8025:8025"   
 networks:
   sim_net:
     driver: bridge
