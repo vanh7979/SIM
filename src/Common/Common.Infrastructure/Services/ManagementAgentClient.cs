@@ -16,7 +16,7 @@ public class ManagementAgentClient : IManagementAgentClient
     public async Task<List<ProcessDto>> GetProcessesAsync(string agentUrl)
     {
         return await _http.GetFromJsonAsync<List<ProcessDto>>(
-            $"{agentUrl}/processes"
+            $"{agentUrl}/api/internal/processes"
         ) ?? new();
     }
 }

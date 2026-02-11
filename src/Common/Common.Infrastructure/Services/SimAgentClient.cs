@@ -27,7 +27,7 @@ public class SimAgentClient
         };
 
         var processes = await client
-            .GetFromJsonAsync<List<AgentProcessDto>>("/processes", ct);
+            .GetFromJsonAsync<List<AgentProcessDto>>("/api/internal/processes", ct);
 
         return processes?.Max(p => p.Cpu) ?? 0;
     }
