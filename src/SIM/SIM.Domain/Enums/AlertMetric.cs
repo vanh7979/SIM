@@ -4,5 +4,6 @@ public enum AlertMetric
 {
     Cpu,
     Memory,
-    Disk
+    Disk,
+    Service
 }

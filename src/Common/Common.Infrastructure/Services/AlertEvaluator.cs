@@ -1,4 +1,5 @@
 using Common.Application.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using SIM.Domain.Entities;
 using SIM.Domain.Enums;
 
@@ -6,12 +7,16 @@ namespace Common.Infrastructure.Services;
 
 public class AlertEvaluator
 {
-    private readonly IAlertStateRepository _repo;
+    private readonly IReadRepository<AlertRecord> _readRepo;
+    private readonly IWriteRepository<AlertRecord> _writeRepo;
     private readonly IAlertNotifier _notifier;
+    private static readonly TimeSpan ServiceThreshold = TimeSpan.FromSeconds(30);
 
-    public AlertEvaluator(IAlertStateRepository repo, IAlertNotifier notifier)
+    public AlertEvaluator(IReadRepository<AlertRecord> readRepo, IWriteRepository<AlertRecord> writeRepo,
+        IAlertNotifier notifier)
     {
-        _repo = repo;
+        _readRepo = readRepo;
+        _writeRepo = writeRepo;
         _notifier = notifier;
     }
 
@@ -20,21 +25,40 @@ public class AlertEvaluator
         double cpu,
         CancellationToken ct)
     {
-        var record = await _repo.GetAsync(server.Id, AlertMetric.Cpu, ct) ?? new AlertRecord
-        {
-            ServerId = server.Id,
-            Metric = AlertMetric.Cpu,
-            CurrentState = AlertState.Ok,
-            LastStateChangedAt = DateTimeOffset.UtcNow
-        };
-
         var now = DateTimeOffset.UtcNow;
 
+        var record = await _readRepo.Query()
+            .FirstOrDefaultAsync(x =>
+                    x.ServerId == server.Id &&
+                    x.Metric == AlertMetric.Cpu,
+                ct);
+
+        if (record == null)
+        {
+            record = new AlertRecord
+            {
+                ServerId = server.Id,
+                Metric = AlertMetric.Cpu,
+                CurrentState = AlertState.Ok,
+                LastStateChangedAt = now
+            };
+
+            await _writeRepo.AddAsync(record, ct);
+            await _writeRepo.SaveChangesAsync(ct);
+        }
+
+        // ==========================
+        // CPU NORMAL
+        // ==========================
         if (cpu < 70)
         {
-            if (record.CurrentState == AlertState.Critical && record.LastAlertSentAt != null)
+            if (record.CurrentState == AlertState.Critical &&
+                record.LastAlertSentAt != null)
             {
-                await _notifier.SendAsync("CPU RECOVERED", $"{server.Name} CPU back to normal ({cpu:F1}%)", ct);
+                await _notifier.SendAsync(
+                    "CPU RECOVERED",
+                    $"{server.Name} CPU back to normal ({cpu:F1}%)",
+                    ct);
             }
 
             if (record.CurrentState != AlertState.Ok)
@@ -43,33 +67,151 @@ public class AlertEvaluator
                 record.LastAlertSentAt = null;
                 record.LastStateChangedAt = now;
 
-                await _repo.SaveAsync(record, ct);
+                _writeRepo.Update(record);
+                await _writeRepo.SaveChangesAsync(ct);
             }
 
             return;
         }
 
+        // ==========================
+        // CPU HIGH
+        // ==========================
         if (cpu >= 90)
         {
             if (record.CurrentState != AlertState.Critical)
             {
                 record.CurrentState = AlertState.Critical;
                 record.LastStateChangedAt = now;
-                await _repo.SaveAsync(record, ct);
+
+                _writeRepo.Update(record);
+                await _writeRepo.SaveChangesAsync(ct);
                 return;
             }
 
             var duration = now - record.LastStateChangedAt;
 
-            if (duration >= TimeSpan.FromSeconds(30)
-                && record.LastAlertSentAt == null)
+            if (duration >= TimeSpan.FromSeconds(30) &&
+                record.LastAlertSentAt == null)
             {
-                await _notifier.SendAsync("CPU ALERT", $"{server.Name} CPU > 90% for {duration.TotalSeconds:F0}s", ct);
+                await _notifier.SendAsync(
+                    "CPU ALERT",
+                    $"{server.Name} CPU > 90% for {duration.TotalSeconds:F0}s",
+                    ct);
 
                 record.LastAlertSentAt = now;
-                await _repo.SaveAsync(record, ct);
+
+                _writeRepo.Update(record);
+                await _writeRepo.SaveChangesAsync(ct);
+            }
+        }
+    }
+
+    public async Task EvaluateServiceAsync(
+        Server server,
+        string serviceName,
+        bool isUp,
+        List<AlertRecord> existingRecords,
+        CancellationToken ct)
+    {
+        Console.WriteLine($"[DEBUG] Checking {serviceName} on {server.Name}: isUp = {isUp}");
+        var now = DateTimeOffset.UtcNow;
+
+        var record = existingRecords.FirstOrDefault(x =>
+            x.Metric == AlertMetric.Service &&
+            x.MetricKey == serviceName);
+
+        // 1. Khởi tạo record nếu chưa có
+        if (record == null)
+        {
+            record = new AlertRecord
+            {
+                ServerId = server.Id,
+                Metric = AlertMetric.Service,
+                MetricKey = serviceName,
+                CurrentState = isUp ? AlertState.Ok : AlertState.Pending,
+                LastStateChangedAt = now,
+                HasEverBeenHealthy = isUp
+            };
+
+            await _writeRepo.AddAsync(record, ct);
+            await _writeRepo.SaveChangesAsync(ct);
+            return;
+        }
+
+        bool isChanged = false; // Biến cờ để theo dõi có cần Update DB không
+
+        // ==========================
+        // 🟢 XỬ LÝ KHI SERVICE UP
+        // ==========================
+        if (isUp)
+        {
+            // Cập nhật cờ Healthy nếu trước đó chưa có
+            if (!record.HasEverBeenHealthy)
+            {
+                record.HasEverBeenHealthy = true;
+                isChanged = true;
             }
 
+            if (record.CurrentState == AlertState.Critical)
+            {
+                await _notifier.SendAsync(
+                    "SERVICE RECOVERED",
+                    $"{server.Name}: {serviceName} is back online",
+                    ct);
+            }
+
+            // Nếu trạng thái hiện tại khác Ok thì cập nhật
+            if (record.CurrentState != AlertState.Ok)
+            {
+                record.CurrentState = AlertState.Ok;
+                record.LastStateChangedAt = now;
+                record.LastAlertSentAt = null;
+                isChanged = true;
+            }
+
+            if (isChanged)
+            {
+                _writeRepo.Update(record);
+                await _writeRepo.SaveChangesAsync(ct);
+            }
+
+            return;
+        }
+
+        // ==========================
+        // 🔴 XỬ LÝ KHI SERVICE DOWN
+        // ==========================
+
+        // Nếu chưa từng healthy → bỏ qua (tránh báo ảo khi mới add service)
+        if (!record.HasEverBeenHealthy)
+            return;
+
+        if (record.CurrentState == AlertState.Ok)
+        {
+            record.CurrentState = AlertState.Pending;
+            record.LastStateChangedAt = now;
+            isChanged = true;
+        }
+        else if (record.CurrentState == AlertState.Pending)
+        {
+            var downDuration = now - record.LastStateChangedAt;
+            string durationText = downDuration.TotalMinutes >= 1 ? $"{(int)downDuration.TotalMinutes}m {downDuration.Seconds}s" : $"{downDuration.Seconds}s";
+            
+            if (downDuration >= ServiceThreshold)
+            {
+                await _notifier.SendAsync("SERVICE DOWN", $"{server.Name}: {serviceName} down for {durationText}", ct);
+
+                record.CurrentState = AlertState.Critical;
+                record.LastAlertSentAt = now;
+                isChanged = true;
+            }
+        }
+
+        if (isChanged)
+        {
+            _writeRepo.Update(record);
+            await _writeRepo.SaveChangesAsync(ct);
         }
     }
 }

@@ -21,14 +21,13 @@ builder.Services.AddHttpClient<PrometheusService>(client =>
 });
 
 builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>) );
+builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(WriteRepository<>) );
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IManagementAgentClient, ManagementAgentClient>();
 builder.Services.AddScoped<AlertEvaluator>();
 builder.Services.AddScoped<IAlertNotifier, EmailAlertNotifier>();
 builder.Services.AddScoped<MonitoringService>();
 builder.Services.AddScoped<AlertEvaluator>();
-builder.Services.AddScoped<IAlertNotifier, EmailAlertNotifier>();
-builder.Services.AddScoped<IAlertStateRepository, InMemoryAlertStateRepository>();
 builder.Services.AddHostedService<MonitoringWorker>();
 
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));

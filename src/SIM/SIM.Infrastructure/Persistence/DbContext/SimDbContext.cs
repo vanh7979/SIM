@@ -29,22 +29,32 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
         modelBuilder.Entity<Server>().HasData(
             new Server
             {
-                Id = Guid.Parse("11111111-1111-1111-1111-111111111225"),
+                Id = Guid.Parse("00000000-0000-0000-0000-000000000225"),
                 Name = "Server-225",
                 IpAddress = "101.96.66.225",
                 Role = "MONITORING",
                 JobName = "node_225",
-                AgentUrl = "http://101.96.66.225:9200",
+                AgentUrl = "http://localhost:9200",
                 IsActive = true
             },
             new Server
             {
-                Id = Guid.Parse("11111111-1111-1111-1111-111111111223"),
+                Id = Guid.Parse("00000000-0000-0000-0000-000000000223"),
                 Name = "Server-223",
                 IpAddress = "101.96.66.223",
                 Role = "WEB",
                 JobName = "node_223",
-                AgentUrl = "http://10.2.13.54:9200",
+                AgentUrl = "http://localhost:9201",
+                IsActive = true
+            },
+            new Server
+            {
+                Id = Guid.Parse("00000000-0000-0000-0000-000000000224"),
+                Name = "Server-224",
+                IpAddress = "101.96.66.224",
+                Role = "WEB",
+                JobName = "node_224",
+                AgentUrl = "http://localhost:9202",
                 IsActive = true
             }
         );

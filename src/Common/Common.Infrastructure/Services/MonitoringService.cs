@@ -1,5 +1,8 @@
 using Common.Application.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SIM.Domain.Entities;
+using SIM.Domain.Enums;
 
 namespace Common.Infrastructure.Services;
 
@@ -9,17 +12,19 @@ public class MonitoringService
     private readonly SimAgentClient _agentClient;
     private readonly ILogger<MonitoringService> _logger;
     private readonly IServerRepository _serverRepo;
+    private readonly IReadRepository<AlertRecord> _readAlertRecordRepo;
 
 
     public MonitoringService(
         AlertEvaluator alertEvaluator,
         SimAgentClient agentClient,
-        ILogger<MonitoringService> logger, IServerRepository serverRepo)
+        ILogger<MonitoringService> logger, IServerRepository serverRepo, IReadRepository<AlertRecord> readAlertRecordRepo)
     {
         _alertEvaluator = alertEvaluator;
         _agentClient = agentClient;
         _logger = logger;
         _serverRepo = serverRepo;
+        _readAlertRecordRepo = readAlertRecordRepo;
     }
 
     public async Task CheckAsync(CancellationToken ct)
@@ -57,6 +62,22 @@ public class MonitoringService
                 server,
                 cpu,
                 ct);
+            
+            var serviceRecords = await _readAlertRecordRepo.Query()
+                .Where(x => x.ServerId == server.Id && x.Metric == AlertMetric.Service)
+                .ToListAsync(ct);
+            
+            var services = await _agentClient.GetServiceStatusesAsync(server.AgentUrl, ct);
+
+            foreach (var svc in services)
+            {
+                await _alertEvaluator.EvaluateServiceAsync(
+                    server,
+                    svc.Name,
+                    svc.IsUp,
+                    serviceRecords, 
+                    ct);
+            }
         }
     }
 }

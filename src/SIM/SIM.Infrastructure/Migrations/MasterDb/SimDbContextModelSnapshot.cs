@@ -31,6 +31,9 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                     b.Property<int>("CurrentState")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("HasEverBeenHealthy")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset?>("LastAlertSentAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -39,6 +42,9 @@ namespace SIM.Infrastructure.Migrations.MasterDb
 
                     b.Property<int>("Metric")
                         .HasColumnType("integer");
+
+                    b.Property<string>("MetricKey")
+                        .HasColumnType("text");
 
                     b.Property<Guid>("ServerId")
                         .HasColumnType("uuid");
@@ -84,8 +90,8 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                     b.HasData(
                         new
                         {
-                            Id = new Guid("11111111-1111-1111-1111-111111111225"),
-                            AgentUrl = "http://101.96.66.225:9200",
+                            Id = new Guid("00000000-0000-0000-0000-000000000225"),
+                            AgentUrl = "http://localhost:9200",
                             IpAddress = "101.96.66.225",
                             IsActive = true,
                             JobName = "node_225",
@@ -94,12 +100,22 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                         },
                         new
                         {
-                            Id = new Guid("11111111-1111-1111-1111-111111111223"),
-                            AgentUrl = "http://10.2.13.54:9200",
+                            Id = new Guid("00000000-0000-0000-0000-000000000223"),
+                            AgentUrl = "http://localhost:9201",
                             IpAddress = "101.96.66.223",
                             IsActive = true,
                             JobName = "node_223",
                             Name = "Server-223",
+                            Role = "WEB"
+                        },
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-000000000224"),
+                            AgentUrl = "http://localhost:9202",
+                            IpAddress = "101.96.66.224",
+                            IsActive = true,
+                            JobName = "node_224",
+                            Name = "Server-224",
                             Role = "WEB"
                         });
                 });
