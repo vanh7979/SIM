@@ -17,11 +17,11 @@ jobs:
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
-          
+    
       - name: Debug Secrets
-          run: |
-            if [ -z "${{ secrets.DOCKER_USERNAME }}" ]; then echo "Username is EMPTY"; else echo "Username is SET"; fi
-            if [ -z "${{ secrets.DOCKER_PASSWORD }}" ]; then echo "Password is EMPTY"; else echo "Password is SET"; fi
+        run: |
+          if [ -z "${{ secrets.DOCKER_USERNAME }}" ]; then echo "Username is EMPTY"; else echo "Username is SET"; fi
+          if [ -z "${{ secrets.DOCKER_PASSWORD }}" ]; then echo "Password is EMPTY"; else echo "Password is SET"; fi
 
       - name: Build and Push to Docker Hub
         uses: docker/build-push-action@v4
