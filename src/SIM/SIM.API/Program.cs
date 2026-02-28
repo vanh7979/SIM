@@ -29,6 +29,7 @@ builder.Services.AddScoped<IAlertNotifier, EmailAlertNotifier>();
 builder.Services.AddScoped<MonitoringService>();
 builder.Services.AddScoped<AlertEvaluator>();
 builder.Services.AddHostedService<MonitoringWorker>();
+builder.Services.AddHealthChecks();
 
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 
