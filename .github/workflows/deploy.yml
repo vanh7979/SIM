@@ -44,16 +44,12 @@ jobs:
           host: ${{ secrets.SERVER_IP }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
+          port: 8901 
           script: |
             echo "🚀 [STARTING DEPLOYMENT]"
             cd ~/sim-stack
-            
-            echo "Step 1: Downloading latest image from Docker Hub..."
             docker compose pull sim-api
-            
-            echo "Step 2: Restarting API with new version..."
             docker compose up -d sim-api
-            
             echo "✅ [DEPLOYMENT SUCCESSFUL]"
 
       - name: Clean Up Server
@@ -62,10 +58,8 @@ jobs:
           host: ${{ secrets.SERVER_IP }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
+          port: 8901 
           script: |
             echo "🧹 [STARTING CLEANUP]"
-            
-            echo "Removing old and unused images..."
             docker image prune -f
-            
             echo "✨ [CLEANUP FINISHED]"
