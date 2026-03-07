@@ -20,19 +20,15 @@ public class AlertEvaluator
         _notifier = notifier;
     }
 
-    public async Task EvaluateCpuAsync(
-        Server server,
-        double cpu,
-        CancellationToken ct)
+    public async Task EvaluateCpuAsync(Server server, double cpu, CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
-
         var record = await _readRepo.Query()
-            .FirstOrDefaultAsync(x =>
-                    x.ServerId == server.Id &&
-                    x.Metric == AlertMetric.Cpu,
-                ct);
+            .FirstOrDefaultAsync(x => x.ServerId == server.Id && x.Metric == AlertMetric.Cpu, ct);
 
+        bool hasStateChanged = false;
+
+        // 1. KHỞI TẠO 
         if (record == null)
         {
             record = new AlertRecord
@@ -40,70 +36,68 @@ public class AlertEvaluator
                 ServerId = server.Id,
                 Metric = AlertMetric.Cpu,
                 CurrentState = AlertState.Ok,
-                LastStateChangedAt = now
+                LastStateChangedAt = now,
+                LastAlertSentAt = null
             };
-
             await _writeRepo.AddAsync(record, ct);
+            hasStateChanged = true;
+        }
+        else
+        {
+            if (cpu < 70)
+            {
+                if (record.CurrentState == AlertState.Critical)
+                {
+                    record.CurrentState = AlertState.Ok; 
+                    record.LastStateChangedAt = now;
+                    hasStateChanged = true;
+                }
+                else if (record.CurrentState == AlertState.Ok && record.LastAlertSentAt != null)
+                {
+                    var stableDuration = now - record.LastStateChangedAt;
+                    if (stableDuration >= TimeSpan.FromSeconds(120))
+                    {
+                        await _notifier.SendAsync("RECOVERED: CPU Usage Normal", $"Server: {server.Name}{Environment.NewLine}" + $"Status: CPU has stabilized at {cpu:F1}% for the last {stableDuration.TotalSeconds:F0}s.",
+                            ct);
+
+                        record.LastAlertSentAt = null; 
+                        hasStateChanged = true;
+                    }
+                }
+            }
+            else if (cpu >= 90)
+            {
+                if (record.CurrentState != AlertState.Critical)
+                {
+                    record.CurrentState = AlertState.Critical;
+                    record.LastStateChangedAt = now;
+                    hasStateChanged = true;
+                }
+
+                var highCpuDuration = now - record.LastStateChangedAt;
+                if (highCpuDuration >= TimeSpan.FromSeconds(30) && record.LastAlertSentAt == null)
+                {
+                    await _notifier.SendAsync("ALERT: High CPU Usage Detected", $"Server: {server.Name}{Environment.NewLine}" + $"Status: CPU is at {cpu:F1}% (> 90%) for over {highCpuDuration.TotalSeconds:F0}s.{Environment.NewLine}" + $"Please check the processes on this server.",
+                        ct);
+
+                    record.LastAlertSentAt = now; 
+                    hasStateChanged = true;
+                }
+            }
+            else
+            {
+                if (record.CurrentState == AlertState.Ok && record.LastAlertSentAt != null)
+                {
+                    record.CurrentState = AlertState.Critical;
+                    hasStateChanged = true;
+                }
+            }
+        }
+
+        if (hasStateChanged)
+        {
+            _writeRepo.Update(record);
             await _writeRepo.SaveChangesAsync(ct);
-        }
-
-        // ==========================
-        // CPU NORMAL
-        // ==========================
-        if (cpu < 70)
-        {
-            if (record.CurrentState == AlertState.Critical &&
-                record.LastAlertSentAt != null)
-            {
-                await _notifier.SendAsync(
-                    "CPU RECOVERED",
-                    $"{server.Name} CPU back to normal ({cpu:F1}%)",
-                    ct);
-            }
-
-            if (record.CurrentState != AlertState.Ok)
-            {
-                record.CurrentState = AlertState.Ok;
-                record.LastAlertSentAt = null;
-                record.LastStateChangedAt = now;
-
-                _writeRepo.Update(record);
-                await _writeRepo.SaveChangesAsync(ct);
-            }
-
-            return;
-        }
-
-        // ==========================
-        // CPU HIGH
-        // ==========================
-        if (cpu >= 90)
-        {
-            if (record.CurrentState != AlertState.Critical)
-            {
-                record.CurrentState = AlertState.Critical;
-                record.LastStateChangedAt = now;
-
-                _writeRepo.Update(record);
-                await _writeRepo.SaveChangesAsync(ct);
-                return;
-            }
-
-            var duration = now - record.LastStateChangedAt;
-
-            if (duration >= TimeSpan.FromSeconds(30) &&
-                record.LastAlertSentAt == null)
-            {
-                await _notifier.SendAsync(
-                    "CPU ALERT",
-                    $"{server.Name} CPU > 90% for {duration.TotalSeconds:F0}s",
-                    ct);
-
-                record.LastAlertSentAt = now;
-
-                _writeRepo.Update(record);
-                await _writeRepo.SaveChangesAsync(ct);
-            }
         }
     }
 
@@ -196,8 +190,10 @@ public class AlertEvaluator
         else if (record.CurrentState == AlertState.Pending)
         {
             var downDuration = now - record.LastStateChangedAt;
-            string durationText = downDuration.TotalMinutes >= 1 ? $"{(int)downDuration.TotalMinutes}m {downDuration.Seconds}s" : $"{downDuration.Seconds}s";
-            
+            string durationText = downDuration.TotalMinutes >= 1
+                ? $"{(int)downDuration.TotalMinutes}m {downDuration.Seconds}s"
+                : $"{downDuration.Seconds}s";
+
             if (downDuration >= ServiceThreshold)
             {
                 await _notifier.SendAsync("SERVICE DOWN", $"{server.Name}: {serviceName} down for {durationText}", ct);
