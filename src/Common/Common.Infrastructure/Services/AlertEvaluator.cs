@@ -96,7 +96,6 @@ public class AlertEvaluator
 
         if (hasStateChanged)
         {
-            _writeRepo.Update(record);
             await _writeRepo.SaveChangesAsync(ct);
         }
     }

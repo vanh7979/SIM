@@ -16,4 +16,8 @@
       <ProjectReference Include="..\SIM.Domain\SIM.Domain.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="UseCases\ManagementAgentClient\Commands\" />
+    </ItemGroup>
+
 </Project>
