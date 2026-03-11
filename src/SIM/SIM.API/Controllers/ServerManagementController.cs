@@ -1,5 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using SIM.Application.UseCases.ManagementAgentClient.Commands.RestartContainer;
+using SIM.Application.UseCases.ManagementAgentClient.Commands.StartContainer;
+using SIM.Application.UseCases.ManagementAgentClient.Commands.StopContainer;
 using SIM.Application.UseCases.ManagementAgentClient.Queries.GetContainerLogs;
 using SIM.Application.UseCases.ManagementAgentClient.Queries.GetContainers;
 using SIM.Application.UseCases.ManagementAgentClient.Queries.GetServerProcesses;
@@ -44,5 +47,26 @@ public class ServerManagementController : ControllerBase
         var logs = await _sender.Send(new GetServerContainerLogsQuery(serverId, containerId, tail), ct);
         
         return Content(logs, "text/plain"); 
+    }
+    
+    [HttpPost("{serverId}/containers/{containerId}/start")]
+    public async Task<IActionResult> StartContainer([FromRoute] Guid serverId, [FromRoute] string containerId, CancellationToken ct)
+    {
+        var result = await _sender.Send(new StartContainerCommand(serverId, containerId), ct);
+        return result ? Ok(new { message = "Container started successfully" }) : BadRequest("Failed to start container");
+    }
+
+    [HttpPost("{serverId}/containers/{containerId}/stop")]
+    public async Task<IActionResult> StopContainer([FromRoute] Guid serverId, [FromRoute] string containerId, CancellationToken ct)
+    {
+        var result = await _sender.Send(new StopContainerCommand(serverId, containerId), ct);
+        return result ? Ok(new { message = "Container stopped successfully" }) : BadRequest("Failed to stop container");
+    }
+
+    [HttpPost("{serverId}/containers/{containerId}/restart")]
+    public async Task<IActionResult> RestartContainer([FromRoute] Guid serverId, [FromRoute] string containerId, CancellationToken ct)
+    {
+        var result = await _sender.Send(new RestartContainerCommand(serverId, containerId), ct);
+        return result ? Ok(new { message = "Container restarted successfully" }) : BadRequest("Failed to restart container");
     }
 }

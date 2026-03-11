@@ -8,7 +8,6 @@ namespace Common.Infrastructure.Services;
 public class AgentClient : IAgentClient
 {
     private readonly HttpClient _http;
-    private readonly string _apiKey;
 
     public AgentClient(HttpClient http, IConfiguration config)
     {
@@ -19,7 +18,6 @@ public class AgentClient : IAgentClient
         {
             _http.DefaultRequestHeaders.TryAddWithoutValidation("X-AGENT-KEY", key);
         }
-        _apiKey = config["Agent:ApiKey"] ?? string.Empty;
     }
 
     public async Task<List<ProcessDto>> GetProcessesAsync(string agentUrl, CancellationToken ct)
@@ -67,21 +65,12 @@ public class AgentClient : IAgentClient
     
     public async Task<List<ContainerDto>> GetContainersAsync(string agentUrl, CancellationToken ct = default)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, $"{agentUrl}/api/internal/docker/containers");        var response = await _http.SendAsync(request, ct);
+        var request = new HttpRequestMessage(HttpMethod.Get, $"{agentUrl}/api/internal/docker/containers");    
+        var response = await _http.SendAsync(request, ct);
         
         response.EnsureSuccessStatusCode();
 
         return await response.Content.ReadFromJsonAsync<List<ContainerDto>>(cancellationToken: ct) ?? new();
-    }
-
-    public async Task<bool> ControlContainerAsync(string agentUrl, string containerId, string action, CancellationToken ct = default)
-    {
-        var response = await _http.PostAsync(
-            $"{agentUrl}/api/internal/docker/containers/{containerId}/{action}", 
-            null, 
-            ct);
-            
-        return response.IsSuccessStatusCode; 
     }
 
     public async Task<string> GetContainerLogsAsync(string agentUrl, string containerId, int tail = 50, CancellationToken ct = default)
@@ -89,5 +78,23 @@ public class AgentClient : IAgentClient
         return await _http.GetStringAsync(
             $"{agentUrl}/api/internal/docker/containers/{containerId}/logs?tail={tail}", 
             ct);
+    }
+    
+    public async Task<bool> StartContainerAsync(string agentUrl, string containerId, CancellationToken ct)
+    {
+        var response = await _http.PostAsync($"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{containerId}/start", null, ct);
+        return response.IsSuccessStatusCode;
+    }
+    
+    public async Task<bool> StopContainerAsync(string agentUrl, string containerId, CancellationToken ct)
+    {
+        var response = await _http.PostAsync($"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{containerId}/stop", null, ct);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> RestartContainerAsync(string agentUrl, string containerId, CancellationToken ct)
+    {
+        var response = await _http.PostAsync($"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{containerId}/restart", null, ct);
+        return response.IsSuccessStatusCode;
     }
 }
