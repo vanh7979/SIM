@@ -23,7 +23,6 @@ builder.Services.AddHttpClient<PrometheusService>(client =>
 builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>) );
 builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(WriteRepository<>) );
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
-builder.Services.AddScoped<IManagementAgentClient, ManagementAgentClient>();
 builder.Services.AddScoped<AlertEvaluator>();
 builder.Services.AddScoped<IAlertNotifier, EmailAlertNotifier>();
 builder.Services.AddScoped<MonitoringService>();
@@ -37,7 +36,10 @@ builder.Services.AddScoped(sp => sp.GetRequiredService<IOptions<SmtpOptions>>().
 builder.Services.AddScoped<IServerRepository, ServerRepository>();
 
 builder.Services.AddHttpClient();
-builder.Services.AddScoped<SimAgentClient>();
+builder.Services.AddHttpClient<IAgentClient, AgentClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddApplication();
 
 builder.Services.AddControllers();

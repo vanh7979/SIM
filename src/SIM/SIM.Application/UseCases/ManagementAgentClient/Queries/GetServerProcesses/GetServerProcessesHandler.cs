@@ -10,9 +10,9 @@ public class GetServerProcessesHandler
     : IRequestHandler<GetServerProcessesQuery, List<ProcessDto>>
 {
     private readonly IReadRepository<Server> _serverRepo;
-    private readonly IManagementAgentClient _agentClient;
+    private readonly IAgentClient _agentClient;
 
-    public GetServerProcessesHandler(IReadRepository<Server> serverRepo, IManagementAgentClient agentClient)
+    public GetServerProcessesHandler(IReadRepository<Server> serverRepo, IAgentClient agentClient)
     {
         _serverRepo = serverRepo;
         _agentClient = agentClient;
@@ -30,6 +30,6 @@ public class GetServerProcessesHandler
         if (server == null)
             throw new Exception("Server not found");
 
-        return await _agentClient.GetProcessesAsync(server.AgentUrl);
+        return await _agentClient.GetProcessesAsync(server.AgentUrl, ct);
     }
 }

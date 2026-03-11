@@ -9,22 +9,24 @@ namespace Common.Infrastructure.Services;
 public class MonitoringService
 {
     private readonly AlertEvaluator _alertEvaluator;
-    private readonly SimAgentClient _agentClient;
+    private readonly IAgentClient _agentClient;
     private readonly ILogger<MonitoringService> _logger;
     private readonly IServerRepository _serverRepo;
     private readonly IReadRepository<AlertRecord> _readAlertRecordRepo;
+    private readonly IWriteRepository<AlertRecord> _writeRepo;
 
 
     public MonitoringService(
         AlertEvaluator alertEvaluator,
-        SimAgentClient agentClient,
-        ILogger<MonitoringService> logger, IServerRepository serverRepo, IReadRepository<AlertRecord> readAlertRecordRepo)
+        IAgentClient agentClient,
+        ILogger<MonitoringService> logger, IServerRepository serverRepo, IReadRepository<AlertRecord> readAlertRecordRepo, IWriteRepository<AlertRecord> writeRepo)
     {
         _alertEvaluator = alertEvaluator;
         _agentClient = agentClient;
         _logger = logger;
         _serverRepo = serverRepo;
         _readAlertRecordRepo = readAlertRecordRepo;
+        _writeRepo = writeRepo;
     }
 
     public async Task CheckAsync(CancellationToken ct)
