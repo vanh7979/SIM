@@ -13,5 +13,10 @@ public interface IAgentClient
     Task<bool> StartContainerAsync(string agentUrl, string containerId, CancellationToken ct);
     Task<bool> StopContainerAsync(string agentUrl, string containerId, CancellationToken ct);
     Task<bool> RestartContainerAsync(string agentUrl, string containerId, CancellationToken ct);
-
+    Task<List<SystemServiceDto>> GetSystemServicesAsync(string agentUrl, CancellationToken ct);
+    Task<string> GetSystemServiceLogsAsync(string agentUrl, string serviceName, int tail, CancellationToken ct);
+    
+    Task<bool> StartSystemServiceAsync(string agentUrl, string serviceName, CancellationToken ct);
+    Task<bool> StopSystemServiceAsync(string agentUrl, string serviceName, CancellationToken ct);
+    Task<bool> RestartSystemServiceAsync(string agentUrl, string serviceName, CancellationToken ct);
 }

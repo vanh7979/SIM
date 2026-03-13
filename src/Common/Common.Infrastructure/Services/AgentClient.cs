@@ -97,4 +97,50 @@ public class AgentClient : IAgentClient
         var response = await _http.PostAsync($"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{containerId}/restart", null, ct);
         return response.IsSuccessStatusCode;
     }
+    
+    public async Task<List<SystemServiceDto>> GetSystemServicesAsync(string agentUrl, CancellationToken ct)
+    {
+        var response = await _http.GetAsync($"{agentUrl.TrimEnd('/')}/api/internal/services", ct);
+        if (!response.IsSuccessStatusCode) return new List<SystemServiceDto>();
+
+        var services = await response.Content.ReadFromJsonAsync<List<SystemServiceDto>>(cancellationToken: ct);
+    
+        return services?.Where(s => s.Name != "●").ToList() ?? new List<SystemServiceDto>();
+    }
+
+    private async Task<bool> SendServiceAction(
+        string agentUrl,
+        string serviceName,
+        string action,
+        CancellationToken ct)
+    {
+        var url = $"{agentUrl.TrimEnd('/')}/api/internal/services/{serviceName}/{action}";
+
+        var response = await _http.PostAsync(url, null, ct);
+
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<string> GetSystemServiceLogsAsync(string agentUrl, string serviceName, int tail, CancellationToken ct)
+    {
+        var response = await _http.GetAsync($"{agentUrl.TrimEnd('/')}/api/internal/services/{serviceName}/logs?tail={tail}", ct);
+        if (!response.IsSuccessStatusCode) return "Failed to fetch logs from Agent.";
+
+        return await response.Content.ReadAsStringAsync(ct);
+    }
+    
+    public async Task<bool> StartSystemServiceAsync(string agentUrl, string serviceName, CancellationToken ct)
+    {
+        return await SendServiceAction(agentUrl, serviceName, "start", ct);
+    }
+
+    public async Task<bool> StopSystemServiceAsync(string agentUrl, string serviceName, CancellationToken ct)
+    {
+        return await SendServiceAction(agentUrl, serviceName, "stop", ct);
+    }
+
+    public async Task<bool> RestartSystemServiceAsync(string agentUrl, string serviceName, CancellationToken ct)
+    {
+        return await SendServiceAction(agentUrl, serviceName, "restart", ct);
+    }
 }
