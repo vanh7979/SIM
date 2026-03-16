@@ -19,4 +19,11 @@ public interface IAgentClient
     Task<bool> StartSystemServiceAsync(string agentUrl, string serviceName, CancellationToken ct);
     Task<bool> StopSystemServiceAsync(string agentUrl, string serviceName, CancellationToken ct);
     Task<bool> RestartSystemServiceAsync(string agentUrl, string serviceName, CancellationToken ct);
+    
+    Task<List<FileItemDto>> GetFilesAsync(string agentUrl, string path, CancellationToken ct);
+    Task<string> ReadFileAsync(string agentUrl, string path, CancellationToken ct);
+    Task<bool> WriteFileAsync(string agentUrl, string path, string content, CancellationToken ct);
+    Task<bool> CreateDirectoryAsync(string agentUrl, string path, CancellationToken ct);
+    Task<bool> DeleteItemAsync(string agentUrl, string path, CancellationToken ct);
+    Task<bool> RenameItemAsync(string agentUrl, string path, string newName, CancellationToken ct);
 }
