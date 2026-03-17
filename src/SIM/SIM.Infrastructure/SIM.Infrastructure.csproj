@@ -15,4 +15,8 @@
       <ProjectReference Include="..\SIM.Domain\SIM.Domain.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
 </Project>

@@ -6,6 +6,8 @@ using Common.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SIM.API.BackgroundJobs;
+using SIM.API.Hubs;
+using SIM.API.Services;
 using SIM.Application;
 using SIM.Infrastructure.Persistence.DbContext;
 
@@ -30,6 +32,8 @@ builder.Services.AddScoped<MonitoringService>();
 builder.Services.AddScoped<AlertEvaluator>();
 builder.Services.AddHostedService<MonitoringWorker>();
 builder.Services.AddHealthChecks();
+builder.Services.AddSingleton<TerminalProxyService>();
+
 
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 
@@ -68,6 +72,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.MapHub<TerminalHub>("/hubs/terminal");
+
 
 var summaries = new[]
 {
