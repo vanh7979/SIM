@@ -26,8 +26,7 @@ public class TerminalHub : Hub
     // FE truyền phím bấm lên đây
     public async Task SendInput(string input)
     {
-        await _terminalService.OpenAsync(Context.ConnectionId, input, Context.ConnectionAborted);
-        
+        await _terminalService.SendInputAsync(Context.ConnectionId, input, Context.ConnectionAborted);
     }
 
     // FE báo resize lên đây

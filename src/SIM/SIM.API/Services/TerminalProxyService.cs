@@ -33,7 +33,7 @@ public class TerminalProxyService
             proxy.Cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
             // 1. Chọc thẳng xuống con Agent Python
-            var wsUri = new Uri($"ws://{agentIp}:8000/api/internal/terminal");
+            var wsUri = new Uri("ws://localhost:9200/api/internal/terminal");
             await proxy.Client.ConnectAsync(wsUri, proxy.Cancellation.Token);
 
             // 2. Bật luồng hứng Log ngầm
@@ -53,6 +53,7 @@ public class TerminalProxyService
     public async Task SendInputAsync(string signalRConnectionId, string input, CancellationToken ct)
     {
         var payload = JsonSerializer.Serialize(new { type = "input", data = input });
+        _logger.LogInformation("Sending input to agent: {Input}", input);
         await SendToAgentAsync(signalRConnectionId, payload, ct);
     }
 
@@ -67,6 +68,7 @@ public class TerminalProxyService
     {
         if (!_conns.TryGetValue(signalRConnectionId, out var proxy) || proxy.Client?.State != WebSocketState.Open)
             return;
+        _logger.LogInformation("WebSocket state: {State}", proxy.Client.State);
 
         await proxy.SendLock.WaitAsync(ct);
         try

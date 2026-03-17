@@ -23,6 +23,17 @@ builder.Services.AddHttpClient<PrometheusService>(client =>
     client.BaseAddress = new Uri(builder.Configuration["Prometheus:BaseUrl"]!);
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("CorsPolicy", policy =>
+    {
+        policy.WithOrigins("http://127.0.0.1:5501", "http://localhost:5500", "http://localhost:3000") 
+            .AllowAnyMethod()
+            .AllowAnyHeader()
+            .AllowCredentials(); 
+    });
+});
+
 builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>) );
 builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(WriteRepository<>) );
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
@@ -32,6 +43,7 @@ builder.Services.AddScoped<MonitoringService>();
 builder.Services.AddScoped<AlertEvaluator>();
 builder.Services.AddHostedService<MonitoringWorker>();
 builder.Services.AddHealthChecks();
+builder.Services.AddSignalR();
 builder.Services.AddSingleton<TerminalProxyService>();
 
 
@@ -71,7 +83,10 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+// app.UseHttpsRedirection();
+
+app.UseRouting(); 
+app.UseCors("CorsPolicy");
 app.MapHub<TerminalHub>("/hubs/terminal");
 
 
