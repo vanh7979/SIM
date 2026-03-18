@@ -1,35 +1,41 @@
+using Common.Application.Interfaces;
 using Microsoft.AspNetCore.SignalR;
 using SIM.API.Services;
+using SIM.Domain.Entities;
 
 namespace SIM.API.Hubs;
 
 public class TerminalHub : Hub
 {
     private readonly TerminalProxyService _terminalService;
+    private readonly IReadRepository<Server> _serverRepo; 
 
-    public TerminalHub(TerminalProxyService terminalService)
+    public TerminalHub(TerminalProxyService terminalService, IReadRepository<Server> serverRepo)
     {
         _terminalService = terminalService;
+        _serverRepo = serverRepo;
     }
 
     // FE gọi hàm này đầu tiên
     public async Task ConnectTerminal(Guid serverId)
     {
-        // Tương lai: Bác query DB lấy IP của serverId ở đây
-        // var server = await _dbContext.Servers.FindAsync(serverId);
-        // string agentIp = server.IpAddress;
+        // 2. Query DB thật để lấy thông tin Server
+        var server = await _serverRepo.GetByIdAsync(serverId);
         
-        string agentIp = "127.0.0.1"; // MOCK ĐỂ TEST TRƯỚC
-        
-        await _terminalService.OpenAsync(Context.ConnectionId, agentIp, Context.ConnectionAborted);    }
+        if (server == null || string.IsNullOrEmpty(server.AgentUrl))
+        {
+            await Clients.Caller.SendAsync("TerminalError", "Server không tồn tại hoặc chưa cấu hình AgentUrl");
+            return;
+        }
 
-    // FE truyền phím bấm lên đây
+        await _terminalService.OpenAsync(Context.ConnectionId, server.AgentUrl, Context.ConnectionAborted);
+    }
+
     public async Task SendInput(string input)
     {
         await _terminalService.SendInputAsync(Context.ConnectionId, input, Context.ConnectionAborted);
     }
 
-    // FE báo resize lên đây
     public async Task ResizeTerminal(int rows, int cols)
     {
         await _terminalService.ResizeTerminalAsync(Context.ConnectionId, rows, cols, Context.ConnectionAborted);

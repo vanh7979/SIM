@@ -20,7 +20,7 @@ public class TerminalProxyService
         _logger = logger;
     }
 
-    public async Task OpenAsync(string signalRConnectionId, string agentIp, CancellationToken ct)
+    public async Task OpenAsync(string signalRConnectionId, string agentHttpUrl, CancellationToken ct)
     {
         if (_conns.ContainsKey(signalRConnectionId)) return;
 
@@ -33,17 +33,23 @@ public class TerminalProxyService
             proxy.Cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
             // 1. Chọc thẳng xuống con Agent Python
-            var wsUri = new Uri("ws://localhost:9200/api/internal/terminal");
-            await proxy.Client.ConnectAsync(wsUri, proxy.Cancellation.Token);
+            string wsBaseUrl = agentHttpUrl.Replace("http://", "ws://").Replace("https://", "wss://");
+            wsBaseUrl = wsBaseUrl.TrimEnd('/');
+            
+            string fullWsUrl = $"{wsBaseUrl}/api/internal/terminal";
+            var wsUri = new Uri(fullWsUrl);
+            
+            _logger.LogInformation("Đang chọc WebSocket tới Agent: {Url}", fullWsUrl);
 
-            // 2. Bật luồng hứng Log ngầm
+            await proxy.Client.ConnectAsync(wsUri, proxy.Cancellation.Token);
+            
             _ = Task.Run(() => ReceiverLoopAsync(proxy), CancellationToken.None);
 
             await _hub.Clients.Client(signalRConnectionId).SendAsync("TerminalReady", ct);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Không thể kết nối tới Agent IP {Ip}", agentIp);
+            _logger.LogError(ex, "Không thể kết nối tới Agent URL {Url}", agentHttpUrl);
             await CloseAsync(signalRConnectionId);
             await _hub.Clients.Client(signalRConnectionId).SendAsync("TerminalError", "Agent Offline");
         }
