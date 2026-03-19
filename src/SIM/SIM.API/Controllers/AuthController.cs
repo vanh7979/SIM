@@ -2,25 +2,47 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIM.Application.UseCases.Auth.Commands.Login;
+using SIM.Application.UseCases.Auth.Commands.Register;
 
 namespace SIM.API.Controllers;
 
+[Route("api/[controller]")]
 [ApiController]
-[Route("api/auth")]
 public class AuthController : ControllerBase
 {
-    private readonly ISender _sender;
+    private readonly IMediator _mediator;
 
-    public AuthController(ISender sender)
+    public AuthController(IMediator mediator)
     {
-        _sender = sender;
+        _mediator = mediator;
     }
 
     [HttpPost("login")]
-    [AllowAnonymous]
-    public async Task<IActionResult> Login(LoginCommand command)
+    public async Task<IActionResult> Login([FromBody] LoginCommand command)
     {
-        var result = await _sender.Send(command);
-        return Ok(result);
+        try
+        {
+            var response = await _mediator.Send(command);
+            return Ok(response); 
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message }); 
+        }
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] RegisterCommand command)
+    {
+        try
+        {
+            var response = await _mediator.Send(command);
+            return Ok(response); 
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message }); 
+        }
     }
 }
