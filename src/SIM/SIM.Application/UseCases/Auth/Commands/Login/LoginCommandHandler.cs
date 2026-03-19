@@ -28,7 +28,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponse>
         if (user == null || !user.IsActive)
             throw new UnauthorizedAccessException("Invalid credentials");
 
-        var token = _jwtTokenGenerator.Generate(user);
+        var token = _jwtTokenGenerator.GenerateToken(user);
 
         return new LoginResponse(token, 3600);
     }
