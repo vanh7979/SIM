@@ -30,7 +30,7 @@ public class WriteRepository<TEntity> : IWriteRepository<TEntity>
     {
         _dbSet.Remove(entity);
     }
-
+    // TODO: remove this func 
     public Task SaveChangesAsync(CancellationToken ct = default)
     {
         return _context.SaveChangesAsync(ct);

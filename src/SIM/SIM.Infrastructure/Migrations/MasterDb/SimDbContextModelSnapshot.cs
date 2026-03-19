@@ -154,6 +154,10 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasColumnType("text");
@@ -172,24 +176,9 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                             Id = new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
                             FullName = "System Admin",
                             IsActive = true,
+                            PasswordHash = "$2a$12$WpHtZIA5/X3PA0PBOyP1DeJ9yOMSV0m7h8uh.KQHlgthOjAJ6RccW",
                             Role = "Admin",
                             Username = "admin"
-                        },
-                        new
-                        {
-                            Id = new Guid("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
-                            FullName = "System Operator",
-                            IsActive = true,
-                            Role = "Operator",
-                            Username = "operator"
-                        },
-                        new
-                        {
-                            Id = new Guid("cccccccc-cccc-cccc-cccc-cccccccccccc"),
-                            FullName = "System Viewer",
-                            IsActive = true,
-                            Role = "Viewer",
-                            Username = "viewer"
                         });
                 });
 

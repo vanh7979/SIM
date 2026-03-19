@@ -64,24 +64,9 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
             {
                 Id = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
                 Username = "admin",
+                PasswordHash = "$2a$12$WpHtZIA5/X3PA0PBOyP1DeJ9yOMSV0m7h8uh.KQHlgthOjAJ6RccW", 
                 FullName = "System Admin",
                 Role = "Admin",
-                IsActive = true
-            },
-            new User
-            {
-                Id = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
-                Username = "operator",
-                FullName = "System Operator",
-                Role = "Operator",
-                IsActive = true
-            },
-            new User
-            {
-                Id = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
-                Username = "viewer",
-                FullName = "System Viewer",
-                Role = "Viewer",
                 IsActive = true
             }
         );

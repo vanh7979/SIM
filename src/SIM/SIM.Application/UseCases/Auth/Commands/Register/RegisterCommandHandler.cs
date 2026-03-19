@@ -7,8 +7,8 @@ namespace SIM.Application.UseCases.Auth.Commands.Register;
 
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterResponse>
 {
-    private readonly IWriteRepository<User> _userWriteRepo; // Dùng Repo ghi
-    private readonly IReadRepository<User> _userReadRepo; // Dùng Repo đọc để check trùng
+    private readonly IWriteRepository<User> _userWriteRepo; 
+    private readonly IReadRepository<User> _userReadRepo; 
 
     public RegisterCommandHandler(
         IWriteRepository<User> userWriteRepo, 
@@ -22,27 +22,24 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterR
         RegisterCommand request, 
         CancellationToken cancellationToken)
     {
-        // 1. Kiểm tra User đã tồn tại chưa
-        bool isExists = await _userReadRepo.Query()
-            .AnyAsync(u => u.Username == request.Username, cancellationToken);
+        if (request.Password != request.ConfirmPassword)
+            throw new ArgumentException("Mật khẩu xác nhận không khớp.");
+        
+        if (await _userReadRepo.Query().AnyAsync(u => u.Username == request.Username, cancellationToken))
+            throw new InvalidOperationException("Tài khoản đã tồn tại.");
 
-        if (isExists)
-            throw new InvalidOperationException("Tài khoản này đã tồn tại trong hệ thống.");
-
-        // 2. Tạo User Entity
         var user = new User
         {
             Id = Guid.NewGuid(),
             Username = request.Username,
             FullName = request.FullName,
-            Role = request.Role,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password) 
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+            Role = "User", 
+            IsActive = true
         };
 
-        // 3. Lưu vào DB
         await _userWriteRepo.AddAsync(user, cancellationToken);
-        await _userWriteRepo.SaveChangesAsync(cancellationToken); 
 
-        return new RegisterResponse(user.Id, "Tạo tài khoản thành công.");
+        return new RegisterResponse(user.Id, "Đăng ký tài khoản thành công.");
     }
 }

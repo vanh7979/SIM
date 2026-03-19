@@ -35,7 +35,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             issuer: _configuration["Jwt:Issuer"],
             audience: _configuration["Jwt:Audience"],
             claims: claims,
-            expires: DateTime.Now.AddDays(double.Parse(_configuration["Jwt:ExpireDays"]!)),
+            expires: DateTime.Now.AddDays(double.Parse(_configuration["Jwt:ExpiresInMinutes"]!)),
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
