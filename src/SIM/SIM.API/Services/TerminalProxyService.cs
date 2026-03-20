@@ -96,9 +96,13 @@ public class TerminalProxyService
             {
                 await proxy.Cancellation.CancelAsync();
                 if (proxy.Client?.State == WebSocketState.Open)
-                    await proxy.Client.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closed", CancellationToken.None);
+                    await proxy.Client.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closed",
+                        CancellationToken.None);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "ReceiverLoop error for {Id}", proxy.SignalRConnectionId);
+            }
             finally { proxy.Dispose(); }
         }
     }
