@@ -31,12 +31,12 @@ builder.Services.AddHttpClient<PrometheusService>(client =>
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("CorsPolicy", policy =>
+    options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://127.0.0.1:5501", "http://localhost:5500", "http://localhost:3000")
-            .AllowAnyMethod()
+        policy.WithOrigins("http://localhost:5173")
             .AllowAnyHeader()
-            .AllowCredentials();
+            .AllowAnyMethod()
+            .AllowCredentials(); 
     });
 });
 
@@ -160,6 +160,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseRouting();
 app.UseCors("CorsPolicy");
+app.UseCors("AllowFrontend");
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.UseAuthentication();
 app.UseAuthorization();
