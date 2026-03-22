@@ -114,7 +114,6 @@ public class AlertEvaluator
             x.Metric == AlertMetric.Service &&
             x.MetricKey == serviceName);
 
-        // 1. Khởi tạo record nếu chưa có
         if (record == null)
         {
             record = new AlertRecord
@@ -132,14 +131,10 @@ public class AlertEvaluator
             return;
         }
 
-        bool isChanged = false; // Biến cờ để theo dõi có cần Update DB không
+        bool isChanged = false;
 
-        // ==========================
-        // 🟢 XỬ LÝ KHI SERVICE UP
-        // ==========================
         if (isUp)
         {
-            // Cập nhật cờ Healthy nếu trước đó chưa có
             if (!record.HasEverBeenHealthy)
             {
                 record.HasEverBeenHealthy = true;
@@ -154,7 +149,6 @@ public class AlertEvaluator
                     ct);
             }
 
-            // Nếu trạng thái hiện tại khác Ok thì cập nhật
             if (record.CurrentState != AlertState.Ok)
             {
                 record.CurrentState = AlertState.Ok;
@@ -172,11 +166,7 @@ public class AlertEvaluator
             return;
         }
 
-        // ==========================
-        // 🔴 XỬ LÝ KHI SERVICE DOWN
-        // ==========================
-
-        // Nếu chưa từng healthy → bỏ qua (tránh báo ảo khi mới add service)
+        // Skip if never healthy — avoids false alerts when a service is first added
         if (!record.HasEverBeenHealthy)
             return;
 

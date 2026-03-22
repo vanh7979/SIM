@@ -16,15 +16,13 @@ public class TerminalHub : Hub
         _serverRepo = serverRepo;
     }
 
-    // FE gọi hàm này đầu tiên
     public async Task ConnectTerminal(Guid serverId)
     {
-        // 2. Query DB thật để lấy thông tin Server
         var server = await _serverRepo.GetByIdAsync(serverId);
         
         if (server == null || string.IsNullOrEmpty(server.AgentUrl))
         {
-            await Clients.Caller.SendAsync("TerminalError", "Server không tồn tại hoặc chưa cấu hình AgentUrl");
+            await Clients.Caller.SendAsync("TerminalError", "Server does not exist or AgentUrl is not configured.");
             return;
         }
 

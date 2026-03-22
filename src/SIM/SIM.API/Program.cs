@@ -118,7 +118,7 @@ builder.Services.AddSwaggerGen(c =>
         Scheme = "Bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Dán chuỗi Token JWT vào đây."
+        Description = "Paste your JWT Token string here."
     });
 
     c.AddSecurityRequirement(new OpenApiSecurityRequirement

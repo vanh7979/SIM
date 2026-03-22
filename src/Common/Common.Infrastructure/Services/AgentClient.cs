@@ -178,7 +178,7 @@ public class AgentClient : IAgentClient
         var response = await _http.GetAsync(url, ct);
         await EnsureSuccessOrThrowAsync(response, ct);
 
-        // Python trả về format: {"content": "..."}
+        // Python agent returns: {"content": "..."}
         var result = await response.Content.ReadFromJsonAsync<FileContentDto>(cancellationToken: ct);
         return result?.Content ?? string.Empty;
     }
@@ -194,7 +194,7 @@ public class AgentClient : IAgentClient
     public async Task<bool> CreateDirectoryAsync(string agentUrl, string path, CancellationToken ct)
     {
         var url = $"{agentUrl.TrimEnd('/')}/api/internal/files/mkdir?path={Uri.EscapeDataString(path)}";
-        var response = await _http.PostAsync(url, null, ct); // Lệnh này không cần body
+        var response = await _http.PostAsync(url, null, ct);
         await EnsureSuccessOrThrowAsync(response, ct);
         return true;
     }

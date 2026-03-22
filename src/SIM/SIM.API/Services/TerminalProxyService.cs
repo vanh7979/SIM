@@ -32,14 +32,13 @@ public class TerminalProxyService
             proxy.Client = new ClientWebSocket();
             proxy.Cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
-            // 1. Chọc thẳng xuống con Agent Python
             string wsBaseUrl = agentHttpUrl.Replace("http://", "ws://").Replace("https://", "wss://");
             wsBaseUrl = wsBaseUrl.TrimEnd('/');
             
             string fullWsUrl = $"{wsBaseUrl}/api/internal/terminal";
             var wsUri = new Uri(fullWsUrl);
             
-            _logger.LogInformation("Đang chọc WebSocket tới Agent: {Url}", fullWsUrl);
+            _logger.LogInformation("Connecting WebSocket to Agent: {Url}", fullWsUrl);
 
             await proxy.Client.ConnectAsync(wsUri, proxy.Cancellation.Token);
             
@@ -49,13 +48,13 @@ public class TerminalProxyService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Không thể kết nối tới Agent URL {Url}", agentHttpUrl);
+            _logger.LogError(ex, "Failed to connect to Agent URL {Url}", agentHttpUrl);
             await CloseAsync(signalRConnectionId);
             await _hub.Clients.Client(signalRConnectionId).SendAsync("TerminalError", "Agent Offline");
         }
     }
 
-    // Đóng gói JSON {"type": "input", "data": "ls -la\n"}
+    // Sends JSON payload: {"type": "input", "data": "..."}
     public async Task SendInputAsync(string signalRConnectionId, string input, CancellationToken ct)
     {
         var payload = JsonSerializer.Serialize(new { type = "input", data = input });
@@ -63,7 +62,7 @@ public class TerminalProxyService
         await SendToAgentAsync(signalRConnectionId, payload, ct);
     }
 
-    // Đóng gói JSON {"type": "resize", "rows": 40, "cols": 120}
+    // Sends JSON payload: {"type": "resize", "rows": N, "cols": N}
     public async Task ResizeTerminalAsync(string signalRConnectionId, int rows, int cols, CancellationToken ct)
     {
         var payload = JsonSerializer.Serialize(new { type = "resize", rows, cols });
@@ -126,7 +125,6 @@ public class TerminalProxyService
 
                 if (res.MessageType == WebSocketMessageType.Close) break;
 
-                // 3. Có Log từ Linux -> Bắn lên React Frontend
                 if (res.MessageType == WebSocketMessageType.Text)
                 {
                     string output = Encoding.UTF8.GetString(ms.ToArray());

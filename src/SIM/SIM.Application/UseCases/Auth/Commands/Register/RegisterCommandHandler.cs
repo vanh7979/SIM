@@ -23,10 +23,10 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterR
         CancellationToken cancellationToken)
     {
         if (request.Password != request.ConfirmPassword)
-            throw new ArgumentException("Mật khẩu xác nhận không khớp.");
+            throw new ArgumentException("Password confirmation does not match.");
         
         if (await _userReadRepo.Query().AnyAsync(u => u.Username == request.Username, cancellationToken))
-            throw new InvalidOperationException("Tài khoản đã tồn tại.");
+            throw new InvalidOperationException("Account already exists.");
 
         var user = new User
         {
@@ -40,6 +40,6 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterR
 
         await _userWriteRepo.AddAsync(user, cancellationToken);
 
-        return new RegisterResponse(user.Id, "Đăng ký tài khoản thành công.");
+        return new RegisterResponse(user.Id, "Account registered successfully.");
     }
 }
