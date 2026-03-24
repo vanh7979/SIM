@@ -2,4 +2,8 @@ using MediatR;
 
 namespace SIM.Application.UseCases.SystemServices.Commands.StartSystemServices;
 
-public record StartSystemServiceCommand(Guid ServerId, string ServiceName) : IRequest<bool>;
+public class StartSystemServiceCommand : IRequest<bool>
+{
+    public Guid ServerId { get; set; }
+    public string ServiceName { get; set; } = string.Empty;
+}

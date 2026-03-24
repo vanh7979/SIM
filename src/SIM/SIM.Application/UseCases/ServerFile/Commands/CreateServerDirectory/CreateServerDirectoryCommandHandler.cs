@@ -1,27 +1,30 @@
-﻿using Common.Application.Interfaces;
+using Common.Application.Interfaces;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SIM.Domain.Entities;
+using SIM.Domain.Exceptions;
 
 namespace SIM.Application.UseCases.ServerFile.Commands.CreateServerDirectory;
 
 public class CreateServerDirectoryCommandHandler : IRequestHandler<CreateServerDirectoryCommand, bool>
 {
-    private readonly IAgentClient _agentClient;
+    private readonly IFileAgentClient _fileClient;
     private readonly IReadRepository<Server> _serverRepo;
 
-    public CreateServerDirectoryCommandHandler(IAgentClient agentClient, IReadRepository<Server> serverRepo)
+    public CreateServerDirectoryCommandHandler(IFileAgentClient fileClient, IReadRepository<Server> serverRepo)
     {
-        _agentClient = agentClient;
+        _fileClient = fileClient;
         _serverRepo = serverRepo;
     }
 
     public async Task<bool> Handle(CreateServerDirectoryCommand request, CancellationToken ct)
     {
-        var server = await _serverRepo.Query().Where(s => s.Id == request.ServerId && s.IsActive)
-                         .Select(s => new { s.AgentUrl }).FirstOrDefaultAsync(ct)
-                     ?? throw new Exception("Server not found or inactive.");
+        var agentUrl = await _serverRepo.Query()
+            .Where(s => s.Id == request.ServerId && s.IsActive)
+            .Select(s => s.AgentUrl)
+            .FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException(nameof(Server), request.ServerId);
 
-        return await _agentClient.CreateDirectoryAsync(server.AgentUrl, request.Path, ct);
+        return await _fileClient.CreateDirectoryAsync(agentUrl, request.Path, ct);
     }
 }

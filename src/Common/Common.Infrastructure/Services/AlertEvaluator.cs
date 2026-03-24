@@ -28,7 +28,6 @@ public class AlertEvaluator
 
         bool hasStateChanged = false;
 
-        // 1. KHỞI TẠO 
         if (record == null)
         {
             record = new AlertRecord

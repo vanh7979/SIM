@@ -3,33 +3,29 @@ using Common.Application.Interfaces;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SIM.Domain.Entities;
+using SIM.Domain.Exceptions;
 
 namespace SIM.Application.UseCases.ManagementAgentClient.Queries.GetServerProcesses;
 
-public class GetServerProcessesHandler
-    : IRequestHandler<GetServerProcessesQuery, List<ProcessDto>>
+public class GetServerProcessesHandler : IRequestHandler<GetServerProcessesQuery, List<ProcessDto>>
 {
+    private readonly IProcessAgentClient _processClient;
     private readonly IReadRepository<Server> _serverRepo;
-    private readonly IAgentClient _agentClient;
 
-    public GetServerProcessesHandler(IReadRepository<Server> serverRepo, IAgentClient agentClient)
+    public GetServerProcessesHandler(IProcessAgentClient processClient, IReadRepository<Server> serverRepo)
     {
-        _serverRepo = serverRepo;
-        _agentClient = agentClient;
+        _processClient = processClient;
+        _serverRepo    = serverRepo;
     }
 
-    public async Task<List<ProcessDto>> Handle(
-        GetServerProcessesQuery request,
-        CancellationToken ct)
+    public async Task<List<ProcessDto>> Handle(GetServerProcessesQuery request, CancellationToken ct)
     {
-        var server = await _serverRepo.Query()
+        var agentUrl = await _serverRepo.Query()
             .Where(s => s.Id == request.ServerId && s.IsActive)
-            .Select(s => new { s.AgentUrl })
-            .FirstOrDefaultAsync(ct);
+            .Select(s => s.AgentUrl)
+            .FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException(nameof(Server), request.ServerId);
 
-        if (server == null)
-            throw new Exception("Server not found");
-
-        return await _agentClient.GetProcessesAsync(server.AgentUrl, ct);
+        return await _processClient.GetProcessesAsync(agentUrl, ct);
     }
 }

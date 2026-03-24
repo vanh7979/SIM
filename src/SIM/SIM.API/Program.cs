@@ -1,62 +1,53 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Common.Application.Alert;
 using Common.Application.Interfaces;
+using Common.Infrastructure.Configuration;
 using Common.Infrastructure.Repositories;
 using Common.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using SIM.API.BackgroundJobs;
 using SIM.API.Hubs;
 using SIM.API.MediatR;
+using SIM.API.Middleware;
 using SIM.API.Services;
 using SIM.Application;
 using SIM.Application.UseCases.Auth.Commands.Login;
 using SIM.Infrastructure.Persistence.DbContext;
-using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Sim");
-
-builder.Services.AddDbContext<SimDbContext>(options =>
-    options.UseNpgsql(connectionString));
-
-builder.Services.AddHttpClient<PrometheusService>(client =>
-{
-    client.BaseAddress = new Uri(builder.Configuration["Prometheus:BaseUrl"]!);
-});
-
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowFrontend", policy =>
-    {
-        policy.SetIsOriginAllowed(origin => true) 
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials(); 
-    });
-});
-
-builder.Services.AddScoped(typeof(IReadRepository<>), typeof(ReadRepository<>));
-builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(WriteRepository<>));
-builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
-builder.Services.AddScoped<AlertEvaluator>();
-builder.Services.AddScoped<IAlertNotifier, EmailAlertNotifier>();
-builder.Services.AddScoped<MonitoringService>();
-builder.Services.AddScoped<AlertEvaluator>();
-builder.Services.AddHostedService<MonitoringWorker>();
-builder.Services.AddHealthChecks();
-builder.Services.AddSignalR();
-builder.Services.AddSingleton<TerminalProxyService>();
-
-
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+builder.Services.Configure<AgentOptions>(builder.Configuration.GetSection(AgentOptions.SectionName));
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 
-builder.Services.AddScoped(sp => sp.GetRequiredService<IOptions<SmtpOptions>>().Value);
-builder.Services.AddScoped<IServerRepository, ServerRepository>();
+var jwtOpts = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+    ?? throw new InvalidOperationException("Jwt configuration section is missing.");
+
+if (string.IsNullOrWhiteSpace(jwtOpts.Key))
+    throw new InvalidOperationException(
+        "Jwt:Key is not configured. " +
+        "Dev: dotnet user-secrets set \"Jwt:Key\" \"<256-bit-secret>\" | " +
+        "Prod: environment variable SIM__Jwt__Key=<value>");
+
+builder.Services.AddDbContext<SimDbContext>(opts =>
+    opts.UseNpgsql(builder.Configuration.GetConnectionString("Sim")));
+
+builder.Services.AddScoped(typeof(IReadRepository<>),  typeof(ReadRepository<>));
+builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(WriteRepository<>));
+builder.Services.AddScoped<IServerRepository,  ServerRepository>();
+builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+builder.Services.AddScoped<IAlertNotifier,     EmailAlertNotifier>();
+builder.Services.AddScoped<AlertEvaluator>();
+builder.Services.AddScoped<MonitoringService>();
+
+builder.Services.AddScoped(sp =>
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmtpOptions>>().Value);
 
 builder.Services.AddMediatR(cfg =>
 {
@@ -64,48 +55,87 @@ builder.Services.AddMediatR(cfg =>
     cfg.AddOpenBehavior(typeof(UnitOfWorkBehavior<,>));
 });
 
-builder.Services.AddHttpClient();
-builder.Services.AddHttpClient<IAgentClient, AgentClient>(client => { client.Timeout = TimeSpan.FromSeconds(5); });
 builder.Services.AddApplication();
-
-builder.Services.AddControllers()
-    .AddJsonOptions(options => { options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()); });
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
+            ValidateIssuer           = true,
+            ValidateAudience         = true,
+            ValidateLifetime         = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)
-            )
+            ClockSkew                = TimeSpan.Zero,
+            ValidIssuer              = jwtOpts.Issuer,
+            ValidAudience            = jwtOpts.Audience,
+            IssuerSigningKey         = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtOpts.Key))
         };
 
+        // SignalR WebSocket không hỗ trợ Authorization header → đọc token từ query string
         options.Events = new JwtBearerEvents
         {
-            OnMessageReceived = context =>
+            OnMessageReceived = ctx =>
             {
-                var accessToken = context.Request.Query["access_token"];
-                var path = context.HttpContext.Request.Path;
-
-                if (!string.IsNullOrEmpty(accessToken) &&
-                    path.StartsWithSegments("/hubs/terminal"))
+                var token = ctx.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) &&
+                    ctx.HttpContext.Request.Path.StartsWithSegments("/hubs/terminal"))
                 {
-                    context.Token = accessToken;
+                    ctx.Token = token;
                 }
-
                 return Task.CompletedTask;
             }
         };
     });
 
 builder.Services.AddAuthorization();
+
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? [];
+
+builder.Services.AddCors(options =>
+    options.AddPolicy("AllowFrontend", policy =>
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials()));
+
+builder.Services.AddRateLimiter(opts =>
+{
+    opts.AddFixedWindowLimiter("login", cfg =>
+    {
+        cfg.PermitLimit          = 5;
+        cfg.Window               = TimeSpan.FromMinutes(15);
+        cfg.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        cfg.QueueLimit           = 0;
+    });
+    opts.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+});
+
+builder.Services.AddHttpClient<PrometheusService>(client =>
+    client.BaseAddress = new Uri(builder.Configuration["Prometheus:BaseUrl"]!));
+
+builder.Services.AddHttpClient<AgentClient>(client =>
+    client.Timeout = TimeSpan.FromSeconds(10));
+
+// Mỗi interface resolve về cùng 1 instance AgentClient trong scope
+builder.Services.AddScoped<IProcessAgentClient>(sp     => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<IContainerAgentClient>(sp   => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<ISystemServiceAgentClient>(sp => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<IFileAgentClient>(sp        => sp.GetRequiredService<AgentClient>());
+
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<TerminalProxyService>();
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddHostedService<MonitoringWorker>();
+
+builder.Services.AddControllers()
+    .AddJsonOptions(opts =>
+        opts.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -113,12 +143,12 @@ builder.Services.AddSwaggerGen(c =>
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http, 
-        Scheme = "Bearer",
+        Name         = "Authorization",
+        Type         = SecuritySchemeType.Http,
+        Scheme       = "Bearer",
         BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "Paste your JWT Token string here."
+        In           = ParameterLocation.Header,
+        Description  = "Paste your JWT token here."
     });
 
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -127,26 +157,33 @@ builder.Services.AddSwaggerGen(c =>
             new OpenApiSecurityScheme
             {
                 Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer" 
-                }
+                    { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
             },
             Array.Empty<string>()
         }
     });
 });
 
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+if (!app.Environment.IsProduction())
 {
-    var db = scope.ServiceProvider.GetRequiredService<SimDbContext>();
-    db.Database.Migrate();
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<SimDbContext>().Database.Migrate();
 }
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// Exception handler phải đứng đầu tiên — bắt exception từ tất cả middleware phía sau
+app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+
+if (app.Environment.IsProduction())
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+if (!app.Environment.IsProduction())
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
@@ -156,40 +193,19 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// app.UseHttpsRedirection();
-
 app.UseRouting();
-app.UseCors("CorsPolicy");
+
+// CORS phải trước Authentication để preflight requests được xử lý đúng
 app.UseCors("AllowFrontend");
-app.MapHub<TerminalHub>("/hubs/terminal");
+
+app.UseRateLimiter();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-    {
-        var forecast = Enumerable.Range(1, 5).Select(index =>
-                new WeatherForecast
-                (
-                    DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                    Random.Shared.Next(-20, 55),
-                    summaries[Random.Shared.Next(summaries.Length)]
-                ))
-            .ToArray();
-        return forecast;
-    })
-    .WithName("GetWeatherForecast");
-
+// Endpoints phải sau UseAuthorization
+app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapControllers();
-
 app.MapHealthChecks("/health");
-app.Run();
 
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
+app.Run();

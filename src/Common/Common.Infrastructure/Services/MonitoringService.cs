@@ -9,24 +9,26 @@ namespace Common.Infrastructure.Services;
 public class MonitoringService
 {
     private readonly AlertEvaluator _alertEvaluator;
-    private readonly IAgentClient _agentClient;
+    private readonly IProcessAgentClient _processClient;
     private readonly ILogger<MonitoringService> _logger;
     private readonly IServerRepository _serverRepo;
     private readonly IReadRepository<AlertRecord> _readAlertRecordRepo;
     private readonly IWriteRepository<AlertRecord> _writeRepo;
 
-
     public MonitoringService(
         AlertEvaluator alertEvaluator,
-        IAgentClient agentClient,
-        ILogger<MonitoringService> logger, IServerRepository serverRepo, IReadRepository<AlertRecord> readAlertRecordRepo, IWriteRepository<AlertRecord> writeRepo)
+        IProcessAgentClient processClient,
+        ILogger<MonitoringService> logger,
+        IServerRepository serverRepo,
+        IReadRepository<AlertRecord> readAlertRecordRepo,
+        IWriteRepository<AlertRecord> writeRepo)
     {
-        _alertEvaluator = alertEvaluator;
-        _agentClient = agentClient;
-        _logger = logger;
-        _serverRepo = serverRepo;
+        _alertEvaluator      = alertEvaluator;
+        _processClient       = processClient;
+        _logger              = logger;
+        _serverRepo          = serverRepo;
         _readAlertRecordRepo = readAlertRecordRepo;
-        _writeRepo = writeRepo;
+        _writeRepo           = writeRepo;
     }
 
     public async Task CheckAsync(CancellationToken ct)
@@ -39,7 +41,7 @@ public class MonitoringService
 
             try
             {
-                cpu = await _agentClient
+                cpu = await _processClient
                     .GetMaxCpuAsync(server.AgentUrl, ct);
             }
             catch (Exception ex)
@@ -69,7 +71,7 @@ public class MonitoringService
                 .Where(x => x.ServerId == server.Id && x.Metric == AlertMetric.Service)
                 .ToListAsync(ct);
             
-            var services = await _agentClient.GetServiceStatusesAsync(server.AgentUrl, ct);
+            var services = await _processClient.GetServiceStatusesAsync(server.AgentUrl, ct);
 
             foreach (var svc in services)
             {
