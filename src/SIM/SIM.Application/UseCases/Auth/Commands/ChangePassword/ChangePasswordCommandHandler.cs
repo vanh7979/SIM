@@ -1,0 +1,40 @@
+using Common.Application.Interfaces;
+using MediatR;
+using SIM.Domain.Entities;
+using SIM.Domain.Exceptions;
+
+namespace SIM.Application.UseCases.Auth.Commands.ChangePassword;
+
+public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordCommand, bool>
+{
+    private readonly IReadRepository<User>  _readRepo;
+    private readonly IWriteRepository<User> _writeRepo;
+    private readonly IPasswordHasher        _hasher;
+
+    public ChangePasswordCommandHandler(
+        IReadRepository<User>  readRepo,
+        IWriteRepository<User> writeRepo,
+        IPasswordHasher        hasher)
+    {
+        _readRepo  = readRepo;
+        _writeRepo = writeRepo;
+        _hasher    = hasher;
+    }
+
+    public async Task<bool> Handle(ChangePasswordCommand request, CancellationToken ct)
+    {
+        var user = await _readRepo.FindAsync(u => u.Id == request.UserId, ct)
+            ?? throw new NotFoundException(nameof(User), request.UserId);
+
+        if (!_hasher.Verify(request.OldPassword, user.PasswordHash))
+            throw new InvalidOperationException("Current password is incorrect.");
+
+        if (request.NewPassword.Length < 6)
+            throw new InvalidOperationException("New password must be at least 6 characters.");
+
+        user.PasswordHash = _hasher.Hash(request.NewPassword);
+        _writeRepo.Update(user);
+        await _writeRepo.SaveChangesAsync(ct);
+        return true;
+    }
+}

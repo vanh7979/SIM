@@ -147,6 +147,11 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasColumnType("text");
@@ -174,6 +179,7 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                         new
                         {
                             Id = new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             FullName = "System Admin",
                             IsActive = true,
                             PasswordHash = "$2a$12$WpHtZIA5/X3PA0PBOyP1DeJ9yOMSV0m7h8uh.KQHlgthOjAJ6RccW",

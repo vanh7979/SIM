@@ -4,10 +4,6 @@ using SIM.Domain.Exceptions;
 
 namespace SIM.API.Middleware;
 
-/// <summary>
-/// Phải được đăng ký ĐẦUT TIÊN trong pipeline để bắt tất cả exception từ các middleware phía sau.
-/// Đảm bảo KHÔNG bao giờ leak stack trace hay internal error message ra client.
-/// </summary>
 public sealed class GlobalExceptionHandlerMiddleware
 {
     private readonly RequestDelegate _next;
@@ -48,11 +44,9 @@ public sealed class GlobalExceptionHandlerMiddleware
             ArgumentException      argEx  => (HttpStatusCode.BadRequest,         argEx.Message),
             InvalidOperationException opEx => (HttpStatusCode.BadRequest,        opEx.Message),
 
-            // ── Catch-all: ẩn chi tiết lỗi server khỏi client ─────────────────
             _ => (HttpStatusCode.InternalServerError, "An unexpected error occurred. Please try again later.")
         };
 
-        // Chỉ log 5xx dưới dạng Error; 4xx là Warning để tránh noise
         if ((int)statusCode >= 500)
             _logger.LogError(exception,
                 "Unhandled server error [{Status}] on {Method} {Path}",

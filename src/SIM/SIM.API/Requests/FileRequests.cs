@@ -1,4 +1,4 @@
-namespace SIM.API.Contracts;
+namespace SIM.API.Requests;
 
 public class WriteFileRequest
 {

@@ -59,15 +59,20 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
             }
         );
         
+        modelBuilder.Entity<User>()
+            .Property(u => u.CreatedAt)
+            .HasDefaultValueSql("NOW()");
+
         modelBuilder.Entity<User>().HasData(
             new User
             {
                 Id = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
                 Username = "admin",
-                PasswordHash = "$2a$12$WpHtZIA5/X3PA0PBOyP1DeJ9yOMSV0m7h8uh.KQHlgthOjAJ6RccW", 
+                PasswordHash = "$2a$12$WpHtZIA5/X3PA0PBOyP1DeJ9yOMSV0m7h8uh.KQHlgthOjAJ6RccW",
                 FullName = "System Admin",
                 Role = "Admin",
-                IsActive = true
+                IsActive = true,
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             }
         );
     }

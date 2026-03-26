@@ -56,6 +56,25 @@ public class AgentClient :
 
         return result;
     }
+    
+    public async Task<bool> TestConnectionAsync(string agentUrl, CancellationToken ct)
+    {
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(5));
+
+            var request = new HttpRequestMessage(HttpMethod.Get, $"{agentUrl.TrimEnd('/')}/metrics");
+        
+            var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
+        
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     // ── IContainerAgentClient ─────────────────────────────────────────────────
 

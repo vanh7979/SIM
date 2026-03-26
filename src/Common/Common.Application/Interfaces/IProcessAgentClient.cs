@@ -9,4 +9,6 @@ public interface IProcessAgentClient
 
     /// <summary>Đọc Prometheus /metrics endpoint để lấy trạng thái các service (agent_service_up).</summary>
     Task<List<ServiceStatusDto>> GetServiceStatusesAsync(string agentUrl, CancellationToken ct);
+
+    Task<bool> TestConnectionAsync(string agentUrl, CancellationToken ct);
 }

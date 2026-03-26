@@ -35,7 +35,6 @@ public sealed class JwtTokenGenerator : IJwtTokenGenerator
             issuer:             _options.Issuer,
             audience:           _options.Audience,
             claims:             claims,
-            // ✅ BUG FIX: AddMinutes, không phải AddDays — token cũ sống 60 NGÀY thay vì 60 phút!
             expires:            DateTime.UtcNow.AddMinutes(_options.ExpiresInMinutes),
             signingCredentials: credentials);
 

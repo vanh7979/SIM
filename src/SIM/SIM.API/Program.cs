@@ -41,6 +41,8 @@ builder.Services.AddDbContext<SimDbContext>(opts =>
 builder.Services.AddScoped(typeof(IReadRepository<>),  typeof(ReadRepository<>));
 builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(WriteRepository<>));
 builder.Services.AddScoped<IServerRepository,  ServerRepository>();
+builder.Services.AddScoped<IUserRepository,    UserRepository>();
+builder.Services.AddScoped<IPasswordHasher,    PasswordHasher>();
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IAlertNotifier,     EmailAlertNotifier>();
 builder.Services.AddScoped<AlertEvaluator>();
@@ -73,7 +75,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 Encoding.UTF8.GetBytes(jwtOpts.Key))
         };
 
-        // SignalR WebSocket không hỗ trợ Authorization header → đọc token từ query string
+        // SignalR WebSocket does not support Authorization header — read token from query string
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = ctx =>
@@ -120,7 +122,7 @@ builder.Services.AddHttpClient<PrometheusService>(client =>
 builder.Services.AddHttpClient<AgentClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10));
 
-// Mỗi interface resolve về cùng 1 instance AgentClient trong scope
+// All agent interfaces resolve to the same AgentClient instance per scope
 builder.Services.AddScoped<IProcessAgentClient>(sp     => sp.GetRequiredService<AgentClient>());
 builder.Services.AddScoped<IContainerAgentClient>(sp   => sp.GetRequiredService<AgentClient>());
 builder.Services.AddScoped<ISystemServiceAgentClient>(sp => sp.GetRequiredService<AgentClient>());
@@ -174,7 +176,6 @@ if (!app.Environment.IsProduction())
     scope.ServiceProvider.GetRequiredService<SimDbContext>().Database.Migrate();
 }
 
-// Exception handler phải đứng đầu tiên — bắt exception từ tất cả middleware phía sau
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 if (app.Environment.IsProduction())
@@ -195,7 +196,6 @@ if (!app.Environment.IsProduction())
 
 app.UseRouting();
 
-// CORS phải trước Authentication để preflight requests được xử lý đúng
 app.UseCors("AllowFrontend");
 
 app.UseRateLimiter();
@@ -203,7 +203,6 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Endpoints phải sau UseAuthorization
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapControllers();
 app.MapHealthChecks("/health");
