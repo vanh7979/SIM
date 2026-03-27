@@ -2,18 +2,21 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using SIM.Infrastructure.Persistence.DbContext;
 
 #nullable disable
 
-namespace SIM.Infrastructure.Migrations.MasterDb
+namespace SIM.Infrastructure.Migrations
 {
     [DbContext(typeof(SimDbContext))]
-    partial class SimDbContextModelSnapshot : ModelSnapshot
+    [Migration("20260327125400_AddAuditLogs")]
+    partial class AddAuditLogs
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        /// <inheritdoc />
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
