@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SIM.API.Filters;
+using SIM.Application.Constants;
 using SIM.Application.UseCases.Servers.Commands.CreateServer;
 using SIM.Application.UseCases.Servers.Commands.DeleteServer;
 using SIM.Application.UseCases.Servers.Commands.TestConnection;
@@ -34,6 +36,7 @@ public class ServersController : ControllerBase
             "Unable to connect to the Agent. Please verify the IP address, Port, or Firewall configurations.");
     }
 
+    [AuditLog(AuditActions.ServerAdd, AuditCategories.Server)]
     [HttpPost]
     public async Task<IActionResult> CreateServer([FromBody] CreateServerCommand command, CancellationToken ct)
     {
@@ -46,6 +49,7 @@ public class ServersController : ControllerBase
         });
     }
 
+    [AuditLog(AuditActions.ServerUpdate, AuditCategories.Server, serverIdFromRoute: true)]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> UpdateServer(Guid id, [FromBody] UpdateServerCommand command, CancellationToken ct)
     {
@@ -64,6 +68,7 @@ public class ServersController : ControllerBase
         return BadRequest("Failed to update server.");
     }
 
+    [AuditLog(AuditActions.ServerDelete, AuditCategories.Server, serverIdFromRoute: true)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteServer(Guid id, CancellationToken ct)
     {

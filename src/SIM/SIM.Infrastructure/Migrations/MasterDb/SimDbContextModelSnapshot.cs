@@ -54,6 +54,82 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                     b.ToTable("AlertRecords");
                 });
 
+            modelBuilder.Entity("SIM.Domain.Entities.AuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Command")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Metadata")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Resource")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid?>("ServerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ServerName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("SessionId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Action");
+
+                    b.HasIndex("Category");
+
+                    b.HasIndex("ServerId");
+
+                    b.HasIndex("Timestamp")
+                        .IsDescending();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AuditLogs");
+                });
+
             modelBuilder.Entity("SIM.Domain.Entities.Server", b =>
                 {
                     b.Property<Guid>("Id")
@@ -188,6 +264,21 @@ namespace SIM.Infrastructure.Migrations.MasterDb
                         });
                 });
 
+            modelBuilder.Entity("SIM.Domain.Entities.AuditLog", b =>
+                {
+                    b.HasOne("SIM.Domain.Entities.Server", "Server")
+                        .WithMany("AuditLogs")
+                        .HasForeignKey("ServerId");
+
+                    b.HasOne("SIM.Domain.Entities.User", "User")
+                        .WithMany("AuditLogs")
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("Server");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("SIM.Domain.Entities.ServerAssignment", b =>
                 {
                     b.HasOne("SIM.Domain.Entities.Server", "Server")
@@ -210,11 +301,15 @@ namespace SIM.Infrastructure.Migrations.MasterDb
             modelBuilder.Entity("SIM.Domain.Entities.Server", b =>
                 {
                     b.Navigation("Assignments");
+
+                    b.Navigation("AuditLogs");
                 });
 
             modelBuilder.Entity("SIM.Domain.Entities.User", b =>
                 {
                     b.Navigation("Assignments");
+
+                    b.Navigation("AuditLogs");
                 });
 #pragma warning restore 612, 618
         }

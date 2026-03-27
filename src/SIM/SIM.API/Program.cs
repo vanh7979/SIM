@@ -17,6 +17,7 @@ using SIM.API.MediatR;
 using SIM.API.Middleware;
 using SIM.API.Services;
 using SIM.Application;
+using SIM.Infrastructure.Services;
 using SIM.Application.UseCases.Auth.Commands.Login;
 using SIM.Infrastructure.Persistence.DbContext;
 
@@ -45,6 +46,9 @@ builder.Services.AddScoped<IUserRepository,    UserRepository>();
 builder.Services.AddScoped<IPasswordHasher,    PasswordHasher>();
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IAlertNotifier,     EmailAlertNotifier>();
+builder.Services.AddScoped<IAuditLogService,    AuditLogService>();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddSingleton<TerminalCommandBuffer>();
 builder.Services.AddScoped<AlertEvaluator>();
 builder.Services.AddScoped<MonitoringService>();
 

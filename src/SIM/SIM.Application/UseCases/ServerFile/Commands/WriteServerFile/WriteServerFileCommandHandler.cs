@@ -1,6 +1,6 @@
 using Common.Application.Interfaces;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
+using SIM.Application.Constants;
 using SIM.Domain.Entities;
 using SIM.Domain.Exceptions;
 
@@ -8,23 +8,48 @@ namespace SIM.Application.UseCases.ServerFile.Commands.WriteServerFile;
 
 public class WriteServerFileCommandHandler : IRequestHandler<WriteServerFileCommand, bool>
 {
-    private readonly IFileAgentClient _fileClient;
+    private readonly IFileAgentClient        _fileClient;
     private readonly IReadRepository<Server> _serverRepo;
+    private readonly IAuditLogService        _audit;
+    private readonly ICurrentUserService     _currentUser;
 
-    public WriteServerFileCommandHandler(IFileAgentClient fileClient, IReadRepository<Server> serverRepo)
+    public WriteServerFileCommandHandler(
+        IFileAgentClient        fileClient,
+        IReadRepository<Server> serverRepo,
+        IAuditLogService        audit,
+        ICurrentUserService     currentUser)
     {
-        _fileClient = fileClient;
-        _serverRepo = serverRepo;
+        _fileClient  = fileClient;
+        _serverRepo  = serverRepo;
+        _audit       = audit;
+        _currentUser = currentUser;
     }
 
     public async Task<bool> Handle(WriteServerFileCommand request, CancellationToken ct)
     {
-        var agentUrl = await _serverRepo.Query()
-            .Where(s => s.Id == request.ServerId && s.IsActive)
-            .Select(s => s.AgentUrl)
-            .FirstOrDefaultAsync(ct)
+        var servers = await _serverRepo.SelectAsync(
+            q => q.Where(s => s.Id == request.ServerId && s.IsActive)
+                  .Select(s => new { s.AgentUrl, s.Name }),
+            ct);
+
+        var server = servers.FirstOrDefault()
             ?? throw new NotFoundException(nameof(Server), request.ServerId);
 
-        return await _fileClient.WriteFileAsync(agentUrl, request.Path, request.Content, ct);
+        var result = await _fileClient.WriteFileAsync(server.AgentUrl, request.Path, request.Content, ct);
+
+        if (result)
+        {
+            await _audit.LogAsync(
+                action:     AuditActions.FileWrite,
+                category:   AuditCategories.File,
+                username:   _currentUser.Username ?? "unknown",
+                userId:     _currentUser.UserId,
+                serverId:   request.ServerId,
+                serverName: server.Name,
+                resource:   $"file:{request.Path}",
+                ct:         ct);
+        }
+
+        return result;
     }
 }

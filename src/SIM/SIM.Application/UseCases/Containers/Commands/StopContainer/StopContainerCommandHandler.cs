@@ -1,6 +1,6 @@
 using Common.Application.Interfaces;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
+using SIM.Application.Constants;
 using SIM.Domain.Entities;
 using SIM.Domain.Exceptions;
 
@@ -8,27 +8,49 @@ namespace SIM.Application.UseCases.Containers.Commands.StopContainer;
 
 public class StopContainerCommandHandler : IRequestHandler<StopContainerCommand, bool>
 {
-    private readonly IContainerAgentClient _containerClient;
+    private readonly IContainerAgentClient  _containerClient;
     private readonly IReadRepository<Server> _serverRepo;
+    private readonly IAuditLogService        _audit;
+    private readonly ICurrentUserService     _currentUser;
 
     public StopContainerCommandHandler(
-        IContainerAgentClient containerClient,
-        IReadRepository<Server> serverRepo)
+        IContainerAgentClient    containerClient,
+        IReadRepository<Server>  serverRepo,
+        IAuditLogService         audit,
+        ICurrentUserService      currentUser)
     {
         _containerClient = containerClient;
         _serverRepo      = serverRepo;
+        _audit           = audit;
+        _currentUser     = currentUser;
     }
 
     public async Task<bool> Handle(StopContainerCommand request, CancellationToken ct)
     {
-        var agentUrl = await _serverRepo.Query()
-            .Where(s => s.Id == request.ServerId && s.IsActive)
-            .Select(s => s.AgentUrl)
-            .FirstOrDefaultAsync(ct);
+        var servers = await _serverRepo.SelectAsync(
+            q => q.Where(s => s.Id == request.ServerId && s.IsActive)
+                  .Select(s => new { s.AgentUrl, s.Name }),
+            ct);
 
-        if (string.IsNullOrEmpty(agentUrl))
-            throw new NotFoundException(nameof(Server), request.ServerId);
+        var server = servers.FirstOrDefault()
+            ?? throw new NotFoundException(nameof(Server), request.ServerId);
 
-        return await _containerClient.StopContainerAsync(agentUrl, request.ContainerId, ct);
+        var result = await _containerClient.StopContainerAsync(server.AgentUrl, request.ContainerId, ct);
+
+        if (result)
+        {
+            await _audit.LogAsync(
+                action:     AuditActions.ContainerStop,
+                category:   AuditCategories.Container,
+                username:   _currentUser.Username ?? "unknown",
+                userId:     _currentUser.UserId,
+                serverId:   request.ServerId,
+                serverName: server.Name,
+                resource:   $"container:{request.ContainerId}",
+                metadata:   new { containerId = request.ContainerId },
+                ct:         ct);
+        }
+
+        return result;
     }
 }

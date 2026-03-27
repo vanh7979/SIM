@@ -11,4 +11,5 @@ public class Server
     public bool IsActive { get; set; } = true;
     public string AgentUrl { get; set; } = null!;
     public ICollection<ServerAssignment> Assignments { get; set; } = new List<ServerAssignment>();
+    public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
 }

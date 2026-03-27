@@ -10,9 +10,10 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
     }
 
     public DbSet<Server> Servers => Set<Server>();
-    public DbSet<User> Users => Set<User>();
+    public DbSet<User> Users => Set<User>();    
     public DbSet<ServerAssignment> ServerAssignments => Set<ServerAssignment>();
     public DbSet<AlertRecord> AlertRecords => Set<AlertRecord>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

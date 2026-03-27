@@ -2,7 +2,9 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SIM.API.Filters;
 using SIM.API.Requests;
+using SIM.Application.Constants;
 using SIM.Application.UseCases.Users.Commands.ChangeUserRole;
 using SIM.Application.UseCases.Users.Commands.ChangeUserStatus;
 using SIM.Application.UseCases.Users.Commands.DeleteUser;
@@ -62,6 +64,7 @@ public class UsersController : ControllerBase
         return Ok(new { message = body.IsActive ? "User account activated." : "User account deactivated." });
     }
 
+    [AuditLog(AuditActions.UserDeleted, AuditCategories.User)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteUser(Guid id, CancellationToken ct)
     {
