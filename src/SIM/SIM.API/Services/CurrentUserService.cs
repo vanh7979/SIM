@@ -12,7 +12,8 @@ public class CurrentUserService : ICurrentUserService
     public Guid? UserId => Guid.TryParse(
         _http.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
-    public string? Username => _http.HttpContext?.User.FindFirstValue(ClaimTypes.Name);
+    public string? Username => _http.HttpContext?.User.FindFirstValue("preferred_username")
+                           ?? _http.HttpContext?.User.FindFirstValue("name");
 
     public string? IpAddress => _http.HttpContext?.Connection.RemoteIpAddress?.ToString();
 }

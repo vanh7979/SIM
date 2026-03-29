@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Common.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using SIM.Application.Constants;
 using SIM.API.Services;
@@ -8,6 +9,7 @@ using SIM.Infrastructure.Services;
 
 namespace SIM.API.Hubs;
 
+[Authorize]
 public class TerminalHub : Hub
 {
     private readonly TerminalProxyService    _terminalService;
@@ -100,7 +102,9 @@ public class TerminalHub : Hub
     }
 
     private string GetUsername() =>
-        Context.User?.FindFirstValue(ClaimTypes.Name) ?? "unknown";
+        Context.User?.FindFirstValue("preferred_username")
+        ?? Context.User?.FindFirstValue("name")
+        ?? "unknown";
 
     private Guid? GetUserId() =>
         Guid.TryParse(Context.User?.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;

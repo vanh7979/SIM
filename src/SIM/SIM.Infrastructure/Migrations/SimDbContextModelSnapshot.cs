@@ -140,6 +140,10 @@ namespace SIM.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("InternalIp")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("IpAddress")
                         .IsRequired()
                         .HasColumnType("text");
@@ -168,6 +172,7 @@ namespace SIM.Infrastructure.Migrations
                         {
                             Id = new Guid("00000000-0000-0000-0000-000000000225"),
                             AgentUrl = "http://localhost:9200",
+                            InternalIp = "",
                             IpAddress = "101.96.66.225",
                             IsActive = true,
                             JobName = "node_225",
@@ -178,6 +183,7 @@ namespace SIM.Infrastructure.Migrations
                         {
                             Id = new Guid("00000000-0000-0000-0000-000000000223"),
                             AgentUrl = "http://localhost:9201",
+                            InternalIp = "",
                             IpAddress = "101.96.66.223",
                             IsActive = true,
                             JobName = "node_223",
@@ -188,6 +194,7 @@ namespace SIM.Infrastructure.Migrations
                         {
                             Id = new Guid("00000000-0000-0000-0000-000000000224"),
                             AgentUrl = "http://localhost:9202",
+                            InternalIp = "",
                             IpAddress = "101.96.66.224",
                             IsActive = true,
                             JobName = "node_224",

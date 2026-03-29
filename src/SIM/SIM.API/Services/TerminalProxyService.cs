@@ -30,7 +30,7 @@ public class TerminalProxyService
         try
         {
             proxy.Client = new ClientWebSocket();
-            proxy.Cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            proxy.Cancellation = new CancellationTokenSource();
 
             string wsBaseUrl = agentHttpUrl.Replace("http://", "ws://").Replace("https://", "wss://");
             wsBaseUrl = wsBaseUrl.TrimEnd('/');
@@ -128,11 +128,19 @@ public class TerminalProxyService
                 if (res.MessageType == WebSocketMessageType.Text)
                 {
                     string output = Encoding.UTF8.GetString(ms.ToArray());
-                    await _hub.Clients.Client(proxy.SignalRConnectionId).SendAsync("ReceiveTerminalOutput", output, ct);
+                    _logger.LogInformation("[ReceiverLoop] Got from agent: {Output}", output);
+                    await _hub.Clients.Client(proxy.SignalRConnectionId)
+                        .SendAsync("ReceiveTerminalOutput", output, ct);
                 }
             }
         }
-        catch { }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)  
+        {
+            _logger.LogError(ex, "[ReceiverLoop] crashed for {Id}", proxy.SignalRConnectionId);
+        }
         finally
         {
             await CloseAsync(proxy.SignalRConnectionId);

@@ -27,6 +27,7 @@ public class AlertEvaluator
             .FirstOrDefaultAsync(x => x.ServerId == server.Id && x.Metric == AlertMetric.Cpu, ct);
 
         bool hasStateChanged = false;
+        bool isNew = false;
 
         if (record == null)
         {
@@ -39,6 +40,7 @@ public class AlertEvaluator
                 LastAlertSentAt = null
             };
             await _writeRepo.AddAsync(record, ct);
+            isNew = true;
             hasStateChanged = true;
         }
         else
@@ -95,7 +97,8 @@ public class AlertEvaluator
 
         if (hasStateChanged)
         {
-            _writeRepo.Update(record);
+            if (!isNew)
+                _writeRepo.Update(record);
             await _writeRepo.SaveChangesAsync(ct);
         }
     }

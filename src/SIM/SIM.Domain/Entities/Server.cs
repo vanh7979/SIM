@@ -9,6 +9,7 @@ public class Server
     public string Role { get; set; } = null!;        
     public string JobName { get; set; } = null!;     
     public bool IsActive { get; set; } = true;
+    public string InternalIp { get; set; } = string.Empty;
     public string AgentUrl { get; set; } = null!;
     public ICollection<ServerAssignment> Assignments { get; set; } = new List<ServerAssignment>();
     public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();

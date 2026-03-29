@@ -21,4 +21,10 @@ public interface IReadRepository<TEntity> where TEntity : class
     Task<List<TResult>> SelectAsync<TResult>(
         Func<IQueryable<TEntity>, IQueryable<TResult>> transform,
         CancellationToken ct = default);
+
+    Task<(List<TResult> Items, int Total)> SelectAsync<TResult>(
+        Func<IQueryable<TEntity>, IQueryable<TResult>> transform,
+        int page,
+        int pageSize,
+        CancellationToken ct = default);
 }

@@ -9,6 +9,17 @@ public class FileItemDto
     public string Extension { get; set; } = string.Empty;
 }
 
-public class FileContentDto { public string Content { get; set; } = string.Empty; }
-public class WriteFileRequestDto { public string Content { get; set; } = string.Empty; }
-public class RenameFileRequestDto { public string NewName { get; set; } = string.Empty; }
+public class FileContentDto
+{
+    public string Content { get; set; } = string.Empty;
+}
+
+public class WriteFileRequestDto
+{
+    public string Content { get; set; } = string.Empty;
+}
+
+public class RenameFileRequestDto
+{
+    public string NewName { get; set; } = string.Empty;
+}

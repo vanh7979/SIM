@@ -27,8 +27,9 @@ public sealed class JwtTokenGenerator : IJwtTokenGenerator
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(ClaimTypes.NameIdentifier,   user.Id.ToString()),
-            new Claim(ClaimTypes.Name,             user.Username),
-            new Claim(ClaimTypes.Role,             user.Role)
+            new Claim("name", !string.IsNullOrWhiteSpace(user.FullName) ? user.FullName : user.Username),
+            new Claim("preferred_username", user.Username),
+            new Claim(ClaimTypes.Role, user.Role)  
         };
 
         var token = new JwtSecurityToken(

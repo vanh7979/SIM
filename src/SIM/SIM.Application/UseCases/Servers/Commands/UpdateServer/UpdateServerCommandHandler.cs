@@ -24,11 +24,12 @@ public class UpdateServerCommandHandler : IRequestHandler<UpdateServerCommand, b
 
         server.Name = request.Name;
         server.IpAddress = request.IpAddress;
+        server.InternalIp = request.InternalIp;
         server.Role = request.Role;
         server.JobName = request.JobName;
         server.IsActive = request.IsActive;
-        
-        server.AgentUrl = $"http://{request.IpAddress}:{request.AgentPort}";
+
+        server.AgentUrl = $"http://{request.InternalIp}:{request.AgentPort}";
 
         _serverWriteRepo.Update(server);
         await _serverWriteRepo.SaveChangesAsync(ct);

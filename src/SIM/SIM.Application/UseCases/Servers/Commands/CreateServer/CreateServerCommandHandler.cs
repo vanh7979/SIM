@@ -15,9 +15,9 @@ public class CreateServerCommandHandler : IRequestHandler<CreateServerCommand, G
 
     public async Task<Guid> Handle(CreateServerCommand request, CancellationToken ct)
     {
-        Guid customGuid = Guid.NewGuid(); // Dự phòng mặc định nếu IP sai format
+        Guid customGuid = Guid.NewGuid(); 
 
-        string? ipSuffix = request.IpAddress.Split('.').LastOrDefault()?.Trim();
+        string? ipSuffix = request.InternalIp.Split('.').LastOrDefault()?.Trim();
 
         if (!string.IsNullOrEmpty(ipSuffix) && int.TryParse(ipSuffix, out _))
         {
@@ -34,14 +34,14 @@ public class CreateServerCommandHandler : IRequestHandler<CreateServerCommand, G
             Id = customGuid,
             Name = request.Name,
             IpAddress = request.IpAddress,
+            InternalIp = request.InternalIp,
             Role = request.Role,
             JobName = request.JobName,
             IsActive = true,
-            AgentUrl = $"http://{request.IpAddress}:{request.AgentPort}"
+            AgentUrl = $"http://{request.InternalIp}:{request.AgentPort}"
         };
 
         await _serverRepo.AddAsync(newServer, ct);
-
         return newServer.Id;
     }
 }

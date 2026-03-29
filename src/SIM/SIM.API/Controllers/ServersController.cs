@@ -7,6 +7,7 @@ using SIM.Application.UseCases.Servers.Commands.CreateServer;
 using SIM.Application.UseCases.Servers.Commands.DeleteServer;
 using SIM.Application.UseCases.Servers.Commands.TestConnection;
 using SIM.Application.UseCases.Servers.Commands.UpdateServer;
+using SIM.Application.UseCases.Servers.Queries.GetServers;
 
 namespace SIM.API.Controllers;
 
@@ -20,6 +21,13 @@ public class ServersController : ControllerBase
     public ServersController(ISender sender)
     {
         _sender = sender;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetServers([FromQuery] bool? isActive, [FromQuery] string? role, CancellationToken ct)
+    {
+        var result = await _sender.Send(new GetServersQuery { IsActive = isActive, Role = role }, ct);
+        return Ok(result);
     }
 
     [HttpPost("test-connection")]

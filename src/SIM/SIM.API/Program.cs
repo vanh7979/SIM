@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -47,6 +48,7 @@ builder.Services.AddScoped<IPasswordHasher,    PasswordHasher>();
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IAlertNotifier,     EmailAlertNotifier>();
 builder.Services.AddScoped<IAuditLogService,    AuditLogService>();
+builder.Services.AddScoped<IAuditLogPusher,     AuditLogPusher>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddSingleton<TerminalCommandBuffer>();
 builder.Services.AddScoped<AlertEvaluator>();
@@ -76,7 +78,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer              = jwtOpts.Issuer,
             ValidAudience            = jwtOpts.Audience,
             IssuerSigningKey         = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(jwtOpts.Key))
+                Encoding.UTF8.GetBytes(jwtOpts.Key)),
+            NameClaimType            = "preferred_username",
+            RoleClaimType            = ClaimTypes.Role
         };
 
         // SignalR WebSocket does not support Authorization header — read token from query string
@@ -85,10 +89,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnMessageReceived = ctx =>
             {
                 var token = ctx.Request.Query["access_token"];
-                if (!string.IsNullOrEmpty(token) &&
-                    ctx.HttpContext.Request.Path.StartsWithSegments("/hubs/terminal"))
+                if (!string.IsNullOrEmpty(token))
                 {
-                    ctx.Token = token;
+                    var path = ctx.HttpContext.Request.Path;
+                    if (path.StartsWithSegments("/hubs/terminal") ||
+                        path.StartsWithSegments("/hubs/audit"))
+                    {
+                        ctx.Token = token;
+                    }
                 }
                 return Task.CompletedTask;
             }
@@ -208,6 +216,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHub<TerminalHub>("/hubs/terminal");
+app.MapHub<AuditHub>("/hubs/audit");
 app.MapControllers();
 app.MapHealthChecks("/health");
 

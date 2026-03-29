@@ -40,4 +40,19 @@ public class ReadRepository<TEntity> : IReadRepository<TEntity> where TEntity : 
         Func<IQueryable<TEntity>, IQueryable<TResult>> transform,
         CancellationToken ct = default)
         => await transform(_dbSet.AsNoTracking()).ToListAsync(ct);
+
+    public virtual async Task<(List<TResult> Items, int Total)> SelectAsync<TResult>(
+        Func<IQueryable<TEntity>, IQueryable<TResult>> transform,
+        int page,
+        int pageSize,
+        CancellationToken ct = default)
+    {
+        var query = transform(_dbSet.AsNoTracking());
+        var total = await query.CountAsync(ct);
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+        return (items, total);
+    }
 }
