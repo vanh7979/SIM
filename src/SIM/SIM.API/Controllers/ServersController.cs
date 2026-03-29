@@ -23,6 +23,7 @@ public class ServersController : ControllerBase
         _sender = sender;
     }
 
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetServers([FromQuery] bool? isActive, [FromQuery] string? role, CancellationToken ct)
     {
