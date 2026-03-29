@@ -13,7 +13,7 @@ namespace SIM.API.Controllers;
 
 [Route("servers")]
 [ApiController]
-[Authorize(Roles = "Admin")]
+[Authorize]
 public class ServersController : ControllerBase
 {
     private readonly ISender _sender;
@@ -23,7 +23,6 @@ public class ServersController : ControllerBase
         _sender = sender;
     }
 
-    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetServers([FromQuery] bool? isActive, [FromQuery] string? role, CancellationToken ct)
     {
@@ -31,6 +30,7 @@ public class ServersController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("test-connection")]
     public async Task<IActionResult> TestConnection([FromBody] TestConnectionCommand command, CancellationToken ct)
     {
@@ -45,6 +45,7 @@ public class ServersController : ControllerBase
             "Unable to connect to the Agent. Please verify the IP address, Port, or Firewall configurations.");
     }
 
+    [Authorize(Roles = "Admin")]
     [AuditLog(AuditActions.ServerAdd, AuditCategories.Server)]
     [HttpPost]
     public async Task<IActionResult> CreateServer([FromBody] CreateServerCommand command, CancellationToken ct)
@@ -58,6 +59,7 @@ public class ServersController : ControllerBase
         });
     }
 
+    [Authorize(Roles = "Admin")]
     [AuditLog(AuditActions.ServerUpdate, AuditCategories.Server, serverIdFromRoute: true)]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> UpdateServer(Guid id, [FromBody] UpdateServerCommand command, CancellationToken ct)
@@ -77,6 +79,7 @@ public class ServersController : ControllerBase
         return BadRequest("Failed to update server.");
     }
 
+    [Authorize(Roles = "Admin")]
     [AuditLog(AuditActions.ServerDelete, AuditCategories.Server, serverIdFromRoute: true)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteServer(Guid id, CancellationToken ct)
