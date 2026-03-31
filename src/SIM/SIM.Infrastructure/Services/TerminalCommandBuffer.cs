@@ -9,7 +9,7 @@ namespace SIM.Infrastructure.Services;
 /// </summary>
 public class TerminalCommandBuffer
 {
-    private readonly ConcurrentDictionary<string, StringBuilder>          _buffers  = new();
+    private readonly ConcurrentDictionary<string, StringBuilder> _buffers = new();
     private readonly ConcurrentDictionary<string, (Guid ServerId, string ServerName)> _sessions = new();
 
     public void RegisterSession(string connectionId, Guid serverId, string serverName)

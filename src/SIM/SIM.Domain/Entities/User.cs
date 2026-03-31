@@ -6,6 +6,7 @@ public class User
     public string Username { get; init; } = null!;
     public string PasswordHash { get; set; } = null!;
     public string FullName { get; init; } = null!;
+    public string Email { get; set; } = null!;
     public string Role { get; set; } = "User";
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;

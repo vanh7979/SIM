@@ -71,6 +71,7 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
                 Username = "admin",
                 PasswordHash = "$2a$12$WpHtZIA5/X3PA0PBOyP1DeJ9yOMSV0m7h8uh.KQHlgthOjAJ6RccW",
                 FullName = "System Admin",
+                Email = "vanhacc79@gmail.com",
                 Role = "Admin",
                 IsActive = true,
                 CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)

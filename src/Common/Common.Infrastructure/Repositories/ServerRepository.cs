@@ -17,5 +17,7 @@ public class ServerRepository : IServerRepository
     public Task<List<Server>> GetActiveAsync(CancellationToken ct)
         => _db.Servers
             .Where(s => s.IsActive)
+            .Include(s => s.Assignments)
+            .ThenInclude(a => a.User)
             .ToListAsync(ct);
 }

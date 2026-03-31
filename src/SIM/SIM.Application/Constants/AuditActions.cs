@@ -39,4 +39,8 @@ public static class AuditActions
     public const string TerminalConnect    = "TERMINAL_CONNECT";
     public const string TerminalDisconnect = "TERMINAL_DISCONNECT";
     public const string TerminalCommand    = "TERMINAL_COMMAND";
+
+    // Alert
+    public const string AlertSent      = "ALERT_SENT";
+    public const string AlertRecovered = "ALERT_RECOVERED";
 }

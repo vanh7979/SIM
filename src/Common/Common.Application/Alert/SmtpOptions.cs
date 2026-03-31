@@ -7,7 +7,6 @@ public class SmtpOptions
     public int Port { get; set; }
 
     public string From { get; set; } = default!;
-    public string To { get; set; } = default!;
 
     public string Username { get; set; } = default!;
     public string AppPassword { get; set; } = default!;

@@ -9,4 +9,5 @@ public static class AuditCategories
     public const string Service   = "SERVICE";
     public const string File      = "FILE";
     public const string Terminal  = "TERMINAL";
+    public const string Alert     = "ALERT";
 }
