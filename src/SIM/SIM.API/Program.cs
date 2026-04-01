@@ -27,6 +27,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 builder.Services.Configure<AgentOptions>(builder.Configuration.GetSection(AgentOptions.SectionName));
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.Configure<TelegramOptions>(builder.Configuration.GetSection(TelegramOptions.SectionName));
 
 var jwtOpts = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
     ?? throw new InvalidOperationException("Jwt configuration section is missing.");
@@ -56,6 +57,12 @@ builder.Services.AddScoped<MonitoringService>();
 
 builder.Services.AddScoped(sp =>
     sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmtpOptions>>().Value);
+
+builder.Services.AddScoped(sp =>
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<TelegramOptions>>().Value);
+
+builder.Services.AddHttpClient<TelegramNotifier>();
+builder.Services.AddScoped<ITelegramNotifier, TelegramNotifier>();
 
 builder.Services.AddMediatR(cfg =>
 {

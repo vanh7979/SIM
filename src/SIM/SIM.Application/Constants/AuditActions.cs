@@ -40,6 +40,9 @@ public static class AuditActions
     public const string TerminalDisconnect = "TERMINAL_DISCONNECT";
     public const string TerminalCommand    = "TERMINAL_COMMAND";
 
+    // Process
+    public const string ProcessKill = "PROCESS_KILL";
+
     // Alert
     public const string AlertSent      = "ALERT_SENT";
     public const string AlertRecovered = "ALERT_RECOVERED";

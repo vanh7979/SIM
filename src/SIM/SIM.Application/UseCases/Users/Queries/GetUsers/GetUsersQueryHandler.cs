@@ -26,6 +26,7 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, List<UserDto>
                         Id        = u.Id,
                         Username  = u.Username,
                         FullName  = u.FullName,
+                        Email     = u.Email,
                         Role      = u.Role,
                         IsActive  = u.IsActive,
                         CreatedAt = u.CreatedAt,
