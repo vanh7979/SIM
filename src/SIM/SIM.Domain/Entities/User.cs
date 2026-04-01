@@ -10,8 +10,6 @@ public class User
     public string Role { get; set; } = "User";
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
-    public double? CpuThreshold { get; set; }
-    public double? MemoryThreshold { get; set; }
-    public ICollection<ServerAssignment> Assignments { get; init; } = new List<ServerAssignment>();
+public ICollection<ServerAssignment> Assignments { get; init; } = new List<ServerAssignment>();
     public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
 }

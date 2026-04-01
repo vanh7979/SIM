@@ -1,19 +1,30 @@
 using Common.Application.Interfaces;
+using Common.Application.Models;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using SIM.Application.Dtos;
 using SIM.Domain.Entities;
 
 namespace SIM.Application.UseCases.Users.Queries.GetUsers;
 
-public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, List<UserDto>>
+public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, PagedResult<UserDto>>
 {
     private readonly IReadRepository<User> _repo;
 
     public GetUsersQueryHandler(IReadRepository<User> repo) => _repo = repo;
 
-    public Task<List<UserDto>> Handle(GetUsersQuery request, CancellationToken ct)
-        => _repo.SelectAsync<UserDto>(q =>
+    public async Task<PagedResult<UserDto>> Handle(GetUsersQuery request, CancellationToken ct)
+    {
+        var (items, total) = await _repo.SelectAsync<UserDto>(q =>
         {
+            if (!string.IsNullOrEmpty(request.Search))
+            {
+                var s = $"%{request.Search}%";
+                q = q.Where(u => EF.Functions.ILike(u.Username, s) ||
+                                 EF.Functions.ILike(u.FullName,  s) ||
+                                 EF.Functions.ILike(u.Email,     s));
+            }
+
             if (!string.IsNullOrEmpty(request.Role))
                 q = q.Where(u => u.Role == request.Role);
 
@@ -31,5 +42,15 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, List<UserDto>
                         IsActive  = u.IsActive,
                         CreatedAt = u.CreatedAt,
                     });
-        }, ct);
+        }, request.Page, request.PageSize, ct);
+
+        return new PagedResult<UserDto>
+        {
+            Items      = items,
+            Total      = total,
+            Page       = request.Page,
+            PageSize   = request.PageSize,
+            TotalPages = (int)Math.Ceiling(total / (double)request.PageSize),
+        };
+    }
 }

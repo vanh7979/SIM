@@ -28,11 +28,21 @@ public class UsersController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetUsers(
+        [FromQuery] string? search,
         [FromQuery] string? role,
-        [FromQuery] bool?   status,
-        CancellationToken   ct)
+        [FromQuery] bool? status,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
+        CancellationToken ct = default)
     {
-        var users = await _sender.Send(new GetUsersQuery { Role = role, IsActive = status }, ct);
+        var users = await _sender.Send(new GetUsersQuery
+        {
+            Search = search,
+            Role = role,
+            IsActive = status,
+            Page = page,
+            PageSize = pageSize,
+        }, ct);
         return Ok(users);
     }
 
@@ -73,7 +83,7 @@ public class UsersController : ControllerBase
         var currentAdminId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         await _sender.Send(new DeleteUserCommand
         {
-            TargetUserId   = id,
+            TargetUserId = id,
             CurrentAdminId = currentAdminId,
         }, ct);
         return Ok(new { message = "User deleted successfully." });
@@ -90,10 +100,10 @@ public class UsersController : ControllerBase
         var id = await _sender.Send(new CreateUserCommand
         {
             Username = body.Username,
-            Email    = body.Email,
+            Email = body.Email,
             FullName = body.FullName,
             Password = body.Password,
-            Role     = body.Role,
+            Role = body.Role,
         }, ct);
 
         return CreatedAtAction(nameof(GetUser), new { id }, new { id, message = "User created successfully." });
@@ -109,12 +119,11 @@ public class UsersController : ControllerBase
 
         await _sender.Send(new UpdateMyProfileCommand
         {
-            UserId   = userId,
+            UserId = userId,
             FullName = body.FullName,
-            Email    = body.Email,
+            Email = body.Email,
         }, ct);
 
         return Ok(new { message = "Profile updated successfully." });
     }
 }
-

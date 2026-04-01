@@ -235,9 +235,6 @@ namespace SIM.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("NOW()");
 
-                    b.Property<double?>("CpuThreshold")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text");
@@ -248,9 +245,6 @@ namespace SIM.Infrastructure.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
-
-                    b.Property<double?>("MemoryThreshold")
-                        .HasColumnType("double precision");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
