@@ -11,4 +11,6 @@ public interface IProcessAgentClient
     Task<List<ServiceStatusDto>> GetServiceStatusesAsync(string agentUrl, CancellationToken ct);
 
     Task<bool> TestConnectionAsync(string agentUrl, CancellationToken ct);
+
+    Task KillProcessAsync(string agentUrl, int pid, CancellationToken ct);
 }

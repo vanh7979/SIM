@@ -65,15 +65,25 @@ public class AgentClient :
             timeoutCts.CancelAfter(TimeSpan.FromSeconds(5));
 
             var request = new HttpRequestMessage(HttpMethod.Get, $"{agentUrl.TrimEnd('/')}/metrics");
-        
+
             var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
-        
+
             return response.IsSuccessStatusCode;
         }
         catch (Exception)
         {
             return false;
         }
+    }
+
+    public async Task KillProcessAsync(string agentUrl, int pid, CancellationToken ct)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/processes/kill",
+            new { pid },
+            ct);
+
+        await EnsureSuccessAsync(response, ct);
     }
 
     // ── IContainerAgentClient ─────────────────────────────────────────────────

@@ -16,28 +16,28 @@ public class AuditLogsController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetAuditLogs(
-        [FromQuery] int            page       = 1,
-        [FromQuery] int            pageSize   = 50,
-        [FromQuery] string?        action     = null,
-        [FromQuery] string?        category   = null,
-        [FromQuery] string?        username   = null,
-        [FromQuery] Guid?          serverId   = null,
-        [FromQuery] string?        status     = null,
-        [FromQuery] DateTimeOffset? from      = null,
-        [FromQuery] DateTimeOffset? to        = null,
+        [FromQuery] string? search = null,
+        [FromQuery] string? action = null,
+        [FromQuery] string? category = null,
+        [FromQuery] Guid? serverId = null,
+        [FromQuery] string? status = null,
+        [FromQuery] DateTimeOffset? from = null,
+        [FromQuery] DateTimeOffset? to = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
         CancellationToken ct = default)
     {
         var result = await _sender.Send(new GetAuditLogsQuery
         {
-            Page     = page,
-            PageSize = pageSize,
-            Action   = action,
+            Search = search,
+            Action = action,
             Category = category,
-            Username = username,
             ServerId = serverId,
-            Status   = status,
-            From     = from,
-            To       = to,
+            Status = status,
+            From = from,
+            To = to,
+            Page = page,
+            PageSize = pageSize,
         }, ct);
 
         return Ok(result);

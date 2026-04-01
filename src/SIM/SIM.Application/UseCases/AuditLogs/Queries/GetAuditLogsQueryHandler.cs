@@ -1,28 +1,35 @@
 using Common.Application.DTOs;
 using Common.Application.Interfaces;
+using Common.Application.Models;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using SIM.Domain.Entities;
 
 namespace SIM.Application.UseCases.AuditLogs.Queries;
 
-public class GetAuditLogsQueryHandler : IRequestHandler<GetAuditLogsQuery, GetAuditLogsResult>
+public class GetAuditLogsQueryHandler : IRequestHandler<GetAuditLogsQuery, PagedResult<AuditLogDto>>
 {
     private readonly IReadRepository<AuditLog> _repo;
 
     public GetAuditLogsQueryHandler(IReadRepository<AuditLog> repo) => _repo = repo;
 
-    public async Task<GetAuditLogsResult> Handle(GetAuditLogsQuery request, CancellationToken ct)
+    public async Task<PagedResult<AuditLogDto>> Handle(GetAuditLogsQuery request, CancellationToken ct)
     {
         var (items, total) = await _repo.SelectAsync<AuditLogDto>(q =>
         {
+            if (!string.IsNullOrEmpty(request.Search))
+            {
+                var s = $"%{request.Search}%";
+                q = q.Where(a => EF.Functions.ILike(a.Username, s) ||
+                                 EF.Functions.ILike(a.Action, s) ||
+                                 EF.Functions.ILike(a.ServerName ?? "", s));
+            }
+
             if (!string.IsNullOrEmpty(request.Action))
                 q = q.Where(a => a.Action == request.Action);
 
             if (!string.IsNullOrEmpty(request.Category))
                 q = q.Where(a => a.Category == request.Category);
-
-            if (!string.IsNullOrEmpty(request.Username))
-                q = q.Where(a => a.Username.Contains(request.Username));
 
             if (request.ServerId.HasValue)
                 q = q.Where(a => a.ServerId == request.ServerId);
@@ -37,29 +44,29 @@ public class GetAuditLogsQueryHandler : IRequestHandler<GetAuditLogsQuery, GetAu
                 q = q.Where(a => a.Timestamp <= request.To.Value);
 
             return q.OrderByDescending(a => a.Timestamp)
-                    .Select(a => new AuditLogDto
-                    {
-                        Id         = a.Id,
-                        Timestamp  = a.Timestamp,
-                        Username   = a.Username,
-                        UserId     = a.UserId,
-                        Action     = a.Action,
-                        Category   = a.Category,
-                        Status     = a.Status,
-                        ServerId   = a.ServerId,
-                        ServerName = a.ServerName,
-                        Resource   = a.Resource,
-                        Metadata   = a.Metadata,
-                        IpAddress  = a.IpAddress,
-                    });
+                .Select(a => new AuditLogDto
+                {
+                    Id = a.Id,
+                    Timestamp = a.Timestamp,
+                    Username = a.Username,
+                    UserId = a.UserId,
+                    Action = a.Action,
+                    Category = a.Category,
+                    Status = a.Status,
+                    ServerId = a.ServerId,
+                    ServerName = a.ServerName,
+                    Resource = a.Resource,
+                    Metadata = a.Metadata,
+                    IpAddress = a.IpAddress,
+                });
         }, request.Page, request.PageSize, ct);
 
-        return new GetAuditLogsResult
+        return new PagedResult<AuditLogDto>
         {
-            Items      = items,
-            Total      = total,
-            Page       = request.Page,
-            PageSize   = request.PageSize,
+            Items = items,
+            Total = total,
+            Page = request.Page,
+            PageSize = request.PageSize,
             TotalPages = (int)Math.Ceiling(total / (double)request.PageSize),
         };
     }
