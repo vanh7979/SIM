@@ -10,4 +10,11 @@ public class ServerDto
     public string JobName { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public string AgentUrl { get; set; } = string.Empty;
+    public List<ServerAssignmentDto> Assignments { get; set; } = [];
+}
+
+public class ServerAssignmentDto
+{
+    public Guid UserId { get; set; }
+    public string FullName { get; set; } = string.Empty;
 }

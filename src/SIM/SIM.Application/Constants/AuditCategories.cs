@@ -10,4 +10,5 @@ public static class AuditCategories
     public const string File      = "FILE";
     public const string Terminal  = "TERMINAL";
     public const string Alert     = "ALERT";
+    public const string Docker    = "DOCKER";
 }

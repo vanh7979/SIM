@@ -1,4 +1,5 @@
-﻿using Common.Application.Interfaces;
+﻿using Common.Application.DTOs;
+using Common.Application.Interfaces;
 using Common.Infrastructure.Services;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -22,14 +23,20 @@ public class GetServersStatusHandler : IRequestHandler<GetServersStatusQuery, Li
         CancellationToken ct)
     {
         var servers = await _serverRepo.Query()
+            .Include(s => s.Assignments).ThenInclude(a => a.User)
             .Where(s => s.IsActive)
-            .Select(s => new GetServersStatusResponse
+            .Select((Server s) => new GetServersStatusResponse
             {
-                Id = s.Id,
-                Name = s.Name,
-                IpAddress = s.IpAddress,
-                Role = s.Role,
-                JobName = s.JobName
+                Id          = s.Id,
+                Name        = s.Name,
+                IpAddress   = s.IpAddress,
+                Role        = s.Role,
+                JobName     = s.JobName,
+                Assignments = s.Assignments.Select((ServerAssignment a) => new ServerAssignmentDto
+                {
+                    UserId   = a.UserId,
+                    FullName = a.User.FullName,
+                }).ToList(),
             })
             .ToListAsync(ct);
 

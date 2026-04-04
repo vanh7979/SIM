@@ -142,10 +142,14 @@ builder.Services.AddHttpClient<AgentClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10));
 
 // All agent interfaces resolve to the same AgentClient instance per scope
-builder.Services.AddScoped<IProcessAgentClient>(sp     => sp.GetRequiredService<AgentClient>());
-builder.Services.AddScoped<IContainerAgentClient>(sp   => sp.GetRequiredService<AgentClient>());
-builder.Services.AddScoped<ISystemServiceAgentClient>(sp => sp.GetRequiredService<AgentClient>());
-builder.Services.AddScoped<IFileAgentClient>(sp        => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<IProcessAgentClient>(sp        => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<IContainerAgentClient>(sp      => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<ISystemServiceAgentClient>(sp  => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<IFileAgentClient>(sp           => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<IDockerImageAgentClient>(sp    => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<IDockerVolumeAgentClient>(sp   => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<IDockerNetworkAgentClient>(sp  => sp.GetRequiredService<AgentClient>());
+builder.Services.AddScoped<IDockerComposeAgentClient>(sp  => sp.GetRequiredService<AgentClient>());
 
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<TerminalProxyService>();

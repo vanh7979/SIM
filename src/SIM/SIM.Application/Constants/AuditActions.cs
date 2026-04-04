@@ -23,6 +23,7 @@ public static class AuditActions
     public const string ContainerStart   = "CONTAINER_START";
     public const string ContainerStop    = "CONTAINER_STOP";
     public const string ContainerRestart = "CONTAINER_RESTART";
+    public const string ContainerRemove  = "CONTAINER_REMOVE";
 
     // Service
     public const string ServiceStart   = "SERVICE_START";
@@ -46,4 +47,14 @@ public static class AuditActions
     // Alert
     public const string AlertSent      = "ALERT_SENT";
     public const string AlertRecovered = "ALERT_RECOVERED";
+
+    // Docker
+    public const string ImagePull      = "DOCKER_IMAGE_PULL";
+    public const string ImageDelete    = "DOCKER_IMAGE_DELETE";
+    public const string ContainerRedeploy = "DOCKER_CONTAINER_REDEPLOY";
+    public const string VolumeCreate   = "DOCKER_VOLUME_CREATE";
+    public const string VolumeDelete   = "DOCKER_VOLUME_DELETE";
+    public const string NetworkCreate  = "DOCKER_NETWORK_CREATE";
+    public const string NetworkDelete  = "DOCKER_NETWORK_DELETE";
+    public const string ComposeDeploy  = "DOCKER_COMPOSE_DEPLOY";
 }

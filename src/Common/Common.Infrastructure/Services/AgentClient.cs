@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using Common.Application.DTOs;
+using Common.Application.DTOs.Docker;
 using Common.Application.Interfaces;
 using Common.Infrastructure.Configuration;
 using Microsoft.Extensions.Options;
@@ -10,8 +12,17 @@ public class AgentClient :
     IProcessAgentClient,
     IContainerAgentClient,
     ISystemServiceAgentClient,
-    IFileAgentClient
+    IFileAgentClient,
+    IDockerImageAgentClient,
+    IDockerVolumeAgentClient,
+    IDockerNetworkAgentClient,
+    IDockerComposeAgentClient
 {
+    private static readonly JsonSerializerOptions SnakeCase = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+    };
+
     private readonly HttpClient _http;
 
     public AgentClient(HttpClient http, IOptions<AgentOptions> options)
@@ -28,7 +39,7 @@ public class AgentClient :
     public async Task<List<ProcessDto>> GetProcessesAsync(string agentUrl, CancellationToken ct)
     {
         return await _http.GetFromJsonAsync<List<ProcessDto>>(
-            $"{agentUrl}/api/internal/processes", ct) ?? new();
+            $"{agentUrl}/api/internal/processes", SnakeCase, ct) ?? new();
     }
 
     public async Task<double> GetMaxCpuAsync(string agentUrl, CancellationToken ct)
@@ -93,7 +104,7 @@ public class AgentClient :
         var response = await _http.GetAsync(
             $"{agentUrl}/api/internal/docker/containers", ct);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<List<ContainerDto>>(cancellationToken: ct) ?? new();
+        return await response.Content.ReadFromJsonAsync<List<ContainerDto>>(SnakeCase, ct) ?? new();
     }
 
     public async Task<string> GetContainerLogsAsync(string agentUrl, string containerId, int tail, CancellationToken ct)
@@ -123,6 +134,55 @@ public class AgentClient :
         return response.IsSuccessStatusCode;
     }
 
+    public async Task<DockerContainerInspectDto> InspectContainerAsync(string agentUrl, string containerId, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{containerId}/inspect", ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<DockerContainerInspectDto>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<DockerContainerStatsDto> GetContainerStatsAsync(string agentUrl, string containerId, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{containerId}/stats", ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<DockerContainerStatsDto>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<string> DeleteContainerAsync(string agentUrl, string containerId, bool force, CancellationToken ct)
+    {
+        var response = await _http.DeleteAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{Uri.EscapeDataString(containerId)}?force={force}", ct);
+        await EnsureSuccessAsync(response, ct);
+        var result = await response.Content.ReadFromJsonAsync<MessageResult>(SnakeCase, ct);
+        return result?.Message ?? string.Empty;
+    }
+
+    public async Task<DockerRedeployResultDto> RedeployContainerAsync(string agentUrl, string containerName, string imageName, CancellationToken ct)
+    {
+        try
+        {
+            var response = await _http.PostAsJsonAsync(
+                $"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/redeploy",
+                new { container_name = containerName, image_name = imageName },
+                ct);
+            await EnsureSuccessAsync(response, ct);
+            return await response.Content.ReadFromJsonAsync<DockerRedeployResultDto>(SnakeCase, ct) ?? new();
+        }
+        catch (HttpRequestException ex) when (ex.InnerException is System.IO.IOException)
+        {
+            // Agent restarted itself (self-redeploy) — connection dropped mid-request.
+            // The redeploy succeeded; the agent will be back shortly.
+            return new DockerRedeployResultDto
+            {
+                ContainerName = containerName,
+                Image         = imageName,
+                Status        = "restarted",
+            };
+        }
+    }
+
     // ── ISystemServiceAgentClient ─────────────────────────────────────────────
 
     public async Task<List<SystemServiceDto>> GetSystemServicesAsync(string agentUrl, CancellationToken ct)
@@ -132,7 +192,7 @@ public class AgentClient :
         if (!response.IsSuccessStatusCode) return new();
 
         var services = await response.Content
-            .ReadFromJsonAsync<List<SystemServiceDto>>(cancellationToken: ct);
+            .ReadFromJsonAsync<List<SystemServiceDto>>(SnakeCase, ct);
 
         return services?.Where(s => s.Name != "●").ToList() ?? new();
     }
@@ -169,7 +229,7 @@ public class AgentClient :
         var response = await _http.GetAsync(
             $"{agentUrl.TrimEnd('/')}/api/internal/files/list?path={Uri.EscapeDataString(path)}", ct);
         await EnsureSuccessAsync(response, ct);
-        return await response.Content.ReadFromJsonAsync<List<FileItemDto>>(cancellationToken: ct) ?? new();
+        return await response.Content.ReadFromJsonAsync<List<FileItemDto>>(SnakeCase, ct) ?? new();
     }
 
     public async Task<string> ReadFileAsync(string agentUrl, string path, CancellationToken ct)
@@ -177,7 +237,7 @@ public class AgentClient :
         var response = await _http.GetAsync(
             $"{agentUrl.TrimEnd('/')}/api/internal/files/read?path={Uri.EscapeDataString(path)}", ct);
         await EnsureSuccessAsync(response, ct);
-        var result = await response.Content.ReadFromJsonAsync<FileContentDto>(cancellationToken: ct);
+        var result = await response.Content.ReadFromJsonAsync<FileContentDto>(SnakeCase, ct);
         return result?.Content ?? string.Empty;
     }
 
@@ -213,6 +273,120 @@ public class AgentClient :
             new { new_name = newName }, ct);
         await EnsureSuccessAsync(response, ct);
         return true;
+    }
+
+    // ── IDockerImageAgentClient ───────────────────────────────────────────────
+
+    public async Task<List<DockerImageDto>> GetImagesAsync(string agentUrl, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/images", ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<List<DockerImageDto>>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<DockerPulledImageDto> PullImageAsync(string agentUrl, string imageName, CancellationToken ct)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/images/pull",
+            new { image_name = imageName },
+            ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<DockerPulledImageDto>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<string> DeleteImageAsync(string agentUrl, string imageId, bool force, CancellationToken ct)
+    {
+        var response = await _http.DeleteAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/images/{Uri.EscapeDataString(imageId)}?force={force}", ct);
+        await EnsureSuccessAsync(response, ct);
+        var result = await response.Content.ReadFromJsonAsync<MessageResult>(SnakeCase, ct);
+        return result?.Message ?? string.Empty;
+    }
+
+    // ── IDockerVolumeAgentClient ──────────────────────────────────────────────
+
+    public async Task<List<DockerVolumeDto>> GetVolumesAsync(string agentUrl, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/volumes", ct);
+        if (!response.IsSuccessStatusCode) return new();
+        return await response.Content.ReadFromJsonAsync<List<DockerVolumeDto>>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<DockerVolumeDto> CreateVolumeAsync(string agentUrl, string name, CancellationToken ct)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/volumes",
+            new { name },
+            ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<DockerVolumeDto>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<string> DeleteVolumeAsync(string agentUrl, string name, CancellationToken ct)
+    {
+        var response = await _http.DeleteAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/volumes/{Uri.EscapeDataString(name)}", ct);
+        await EnsureSuccessAsync(response, ct);
+        var result = await response.Content.ReadFromJsonAsync<MessageResult>(SnakeCase, ct);
+        return result?.Message ?? string.Empty;
+    }
+
+    // ── IDockerNetworkAgentClient ─────────────────────────────────────────────
+
+    public async Task<List<DockerNetworkDto>> GetNetworksAsync(string agentUrl, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/networks", ct);
+        if (!response.IsSuccessStatusCode) return new();
+        return await response.Content.ReadFromJsonAsync<List<DockerNetworkDto>>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<DockerNetworkDto> CreateNetworkAsync(string agentUrl, string name, string driver, CancellationToken ct)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/networks",
+            new { name, driver },
+            ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<DockerNetworkDto>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<string> DeleteNetworkAsync(string agentUrl, string id, CancellationToken ct)
+    {
+        var response = await _http.DeleteAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/networks/{Uri.EscapeDataString(id)}", ct);
+        await EnsureSuccessAsync(response, ct);
+        var result = await response.Content.ReadFromJsonAsync<MessageResult>(SnakeCase, ct);
+        return result?.Message ?? string.Empty;
+    }
+
+    // ── IDockerComposeAgentClient ─────────────────────────────────────────────
+
+    public async Task<List<string>> GetComposeServicesAsync(string agentUrl, string filePath, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/compose/services?file_path={Uri.EscapeDataString(filePath)}", ct);
+        if (!response.IsSuccessStatusCode) return new();
+        return await response.Content.ReadFromJsonAsync<List<string>>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<DockerComposeResultDto> RunComposeAsync(string agentUrl, string filePath, string? serviceName, CancellationToken ct)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/compose/run",
+            new { file_path = filePath, service_name = serviceName },
+            ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<DockerComposeResultDto>(SnakeCase, ct) ?? new();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private sealed class MessageResult
+    {
+        public string Message { get; init; } = string.Empty;
     }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken ct)

@@ -1,4 +1,5 @@
 using Common.Application.DTOs;
+using Common.Application.DTOs.Docker;
 
 namespace Common.Application.Interfaces;
 
@@ -9,4 +10,8 @@ public interface IContainerAgentClient
     Task<bool> StartContainerAsync(string agentUrl, string containerId, CancellationToken ct);
     Task<bool> StopContainerAsync(string agentUrl, string containerId, CancellationToken ct);
     Task<bool> RestartContainerAsync(string agentUrl, string containerId, CancellationToken ct);
+    Task<DockerContainerInspectDto> InspectContainerAsync(string agentUrl, string containerId, CancellationToken ct);
+    Task<DockerContainerStatsDto> GetContainerStatsAsync(string agentUrl, string containerId, CancellationToken ct);
+    Task<DockerRedeployResultDto> RedeployContainerAsync(string agentUrl, string containerName, string imageName, CancellationToken ct);
+    Task<string> DeleteContainerAsync(string agentUrl, string containerId, bool force, CancellationToken ct);
 }

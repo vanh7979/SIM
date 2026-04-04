@@ -14,9 +14,16 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
     public DbSet<ServerAssignment> ServerAssignments => Set<ServerAssignment>();
     public DbSet<AlertRecord> AlertRecords => Set<AlertRecord>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<DeployHistory> DeployHistories => Set<DeployHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<DeployHistory>()
+            .HasOne(d => d.Server)
+            .WithMany()
+            .HasForeignKey(d => d.ServerId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         modelBuilder.Entity<ServerAssignment>()
             .HasOne(sa => sa.Server)
             .WithMany(s => s.Assignments)

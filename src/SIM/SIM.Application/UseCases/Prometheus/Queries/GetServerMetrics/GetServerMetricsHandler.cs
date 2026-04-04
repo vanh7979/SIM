@@ -1,3 +1,4 @@
+using Common.Application.DTOs;
 using Common.Application.Interfaces;
 using Common.Infrastructure.Services;
 using MediatR;
@@ -22,14 +23,20 @@ public class GetServerMetricsHandler : IRequestHandler<GetServerMetricsQuery, Ge
     public async Task<GetServerMetricsResponse> Handle(GetServerMetricsQuery request, CancellationToken ct)
     {
         var server = await _serverRepo.Query()
+            .Include(s => s.Assignments).ThenInclude(a => a.User)
             .Where(s => s.Id == request.ServerId && s.IsActive)
-            .Select(s => new GetServerMetricsResponse
+            .Select((Server s) => new GetServerMetricsResponse
             {
-                Id        = s.Id,
-                Name      = s.Name,
-                IpAddress = s.IpAddress,
-                Role      = s.Role,
-                JobName   = s.JobName,
+                Id          = s.Id,
+                Name        = s.Name,
+                IpAddress   = s.IpAddress,
+                Role        = s.Role,
+                JobName     = s.JobName,
+                Assignments = s.Assignments.Select((ServerAssignment a) => new ServerAssignmentDto
+                {
+                    UserId   = a.UserId,
+                    FullName = a.User.FullName,
+                }).ToList(),
             })
             .FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException(nameof(Server), request.ServerId);
