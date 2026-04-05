@@ -39,6 +39,7 @@ public class GetServersQueryHandler : IRequestHandler<GetServersQuery, List<Serv
                 AgentUrl    = s.AgentUrl,
                 Assignments = s.Assignments.Select((ServerAssignment a) => new ServerAssignmentDto
                 {
+                    UserId   = a.UserId,
                     FullName = a.User.FullName,
                 }).ToList(),
             })
