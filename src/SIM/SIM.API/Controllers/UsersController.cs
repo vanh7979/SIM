@@ -53,6 +53,7 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
+    [AuditLog(AuditActions.UserRoleChange, AuditCategories.User)]
     [HttpPut("{id:guid}/role")]
     public async Task<IActionResult> ChangeRole(
         Guid id,
@@ -66,6 +67,7 @@ public class UsersController : ControllerBase
         return Ok(new { message = "Role updated successfully." });
     }
 
+    [AuditLog(AuditActions.UserStatusChange, AuditCategories.User)]
     [HttpPut("{id:guid}/status")]
     public async Task<IActionResult> ChangeStatus(
         Guid id,
@@ -89,6 +91,7 @@ public class UsersController : ControllerBase
         return Ok(new { message = "User deleted successfully." });
     }
 
+    [AuditLog(AuditActions.UserCreated, AuditCategories.User)]
     [HttpPost]
     public async Task<IActionResult> CreateUser(
         [FromBody] CreateUserRequest body,

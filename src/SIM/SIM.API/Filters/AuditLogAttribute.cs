@@ -37,7 +37,7 @@ public class AuditLogAttribute : Attribute, IAsyncActionFilter
 
         var status    = statusCode < 400 ? "success" : "failed";
         var httpUser  = context.HttpContext.User;
-        var username  = httpUser.FindFirstValue(ClaimTypes.Name) ?? "unknown";
+        var username  = httpUser.Identity?.Name ?? "unknown";
         var userId    = Guid.TryParse(httpUser.FindFirstValue(ClaimTypes.NameIdentifier), out var uid)
                             ? uid : (Guid?)null;
         var ipAddress = context.HttpContext.Connection.RemoteIpAddress?.ToString();
