@@ -38,6 +38,7 @@ public class CreateServerCommandHandler : IRequestHandler<CreateServerCommand, G
             Role = request.Role,
             JobName = request.JobName,
             IsActive = true,
+            AgentPort = request.AgentPort,
             AgentUrl = $"http://{request.InternalIp}:{request.AgentPort}"
         };
 

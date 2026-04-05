@@ -35,6 +35,7 @@ public class GetServersQueryHandler : IRequestHandler<GetServersQuery, List<Serv
                 Role        = s.Role,
                 JobName     = s.JobName,
                 IsActive    = s.IsActive,
+                AgentPort   = s.AgentPort,
                 AgentUrl    = s.AgentUrl,
                 Assignments = s.Assignments.Select((ServerAssignment a) => new ServerAssignmentDto
                 {

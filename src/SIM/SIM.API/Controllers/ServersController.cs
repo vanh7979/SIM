@@ -46,7 +46,7 @@ public class ServersController : ControllerBase
     }
 
     [Authorize(Roles = "Admin")]
-    [AuditLog(AuditActions.ServerAdd, AuditCategories.Server)]
+    [AuditLog(AuditActions.ServerAdd, AuditCategories.Server, serverIdFromResponse: true)]
     [HttpPost]
     public async Task<IActionResult> CreateServer([FromBody] CreateServerCommand command, CancellationToken ct)
     {

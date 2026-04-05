@@ -33,6 +33,7 @@ public class UpdateServerCommandHandler : IRequestHandler<UpdateServerCommand, b
         server.Role       = request.Role;
         server.JobName    = request.JobName;
         server.IsActive   = request.IsActive;
+        server.AgentPort  = request.AgentPort;
         server.AgentUrl   = $"http://{request.InternalIp}:{request.AgentPort}";
 
         // Sync assignments

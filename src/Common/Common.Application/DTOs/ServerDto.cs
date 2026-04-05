@@ -9,6 +9,7 @@ public class ServerDto
     public string Role { get; set; } = string.Empty;
     public string JobName { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+    public int AgentPort { get; set; }
     public string AgentUrl { get; set; } = string.Empty;
     public List<ServerAssignmentDto> Assignments { get; set; } = [];
 }

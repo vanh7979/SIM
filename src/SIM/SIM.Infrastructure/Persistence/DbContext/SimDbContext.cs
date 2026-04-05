@@ -24,6 +24,12 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
             .HasForeignKey(d => d.ServerId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        modelBuilder.Entity<AuditLog>()
+            .HasOne(a => a.Server)
+            .WithMany(s => s.AuditLogs)
+            .HasForeignKey(a => a.ServerId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         modelBuilder.Entity<ServerAssignment>()
             .HasOne(sa => sa.Server)
             .WithMany(s => s.Assignments)
@@ -40,9 +46,11 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
                 Id = Guid.Parse("00000000-0000-0000-0000-000000000225"),
                 Name = "Server-225",
                 IpAddress = "101.96.66.225",
+                InternalIp = "101.96.66.225",
                 Role = "MONITORING",
                 JobName = "node_225",
-                AgentUrl = "http://localhost:9200",
+                AgentPort = 9200,
+                AgentUrl = "http://101.96.66.225:9200",
                 IsActive = true
             },
             new Server
@@ -50,9 +58,11 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
                 Id = Guid.Parse("00000000-0000-0000-0000-000000000223"),
                 Name = "Server-223",
                 IpAddress = "101.96.66.223",
+                InternalIp = "101.96.66.223",
                 Role = "WEB",
                 JobName = "node_223",
-                AgentUrl = "http://localhost:9201",
+                AgentPort = 9200,
+                AgentUrl = "http://101.96.66.223:9200",
                 IsActive = true
             },
             new Server
@@ -60,9 +70,11 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
                 Id = Guid.Parse("00000000-0000-0000-0000-000000000224"),
                 Name = "Server-224",
                 IpAddress = "101.96.66.224",
+                InternalIp = "101.96.66.224",
                 Role = "WEB",
                 JobName = "node_224",
-                AgentUrl = "http://localhost:9202",
+                AgentPort = 9200,
+                AgentUrl = "http://101.96.66.224:9200",
                 IsActive = true
             }
         );

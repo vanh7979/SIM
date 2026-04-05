@@ -188,6 +188,9 @@ namespace SIM.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AgentPort")
+                        .HasColumnType("integer");
+
                     b.Property<string>("AgentUrl")
                         .IsRequired()
                         .HasColumnType("text");
@@ -223,8 +226,9 @@ namespace SIM.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("00000000-0000-0000-0000-000000000225"),
-                            AgentUrl = "http://localhost:9200",
-                            InternalIp = "",
+                            AgentPort = 9200,
+                            AgentUrl = "http://101.96.66.225:9200",
+                            InternalIp = "101.96.66.225",
                             IpAddress = "101.96.66.225",
                             IsActive = true,
                             JobName = "node_225",
@@ -234,8 +238,9 @@ namespace SIM.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("00000000-0000-0000-0000-000000000223"),
-                            AgentUrl = "http://localhost:9201",
-                            InternalIp = "",
+                            AgentPort = 9200,
+                            AgentUrl = "http://101.96.66.223:9200",
+                            InternalIp = "101.96.66.223",
                             IpAddress = "101.96.66.223",
                             IsActive = true,
                             JobName = "node_223",
@@ -245,8 +250,9 @@ namespace SIM.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("00000000-0000-0000-0000-000000000224"),
-                            AgentUrl = "http://localhost:9202",
-                            InternalIp = "",
+                            AgentPort = 9200,
+                            AgentUrl = "http://101.96.66.224:9200",
+                            InternalIp = "101.96.66.224",
                             IpAddress = "101.96.66.224",
                             IsActive = true,
                             JobName = "node_224",
@@ -332,7 +338,8 @@ namespace SIM.Infrastructure.Migrations
                 {
                     b.HasOne("SIM.Domain.Entities.Server", "Server")
                         .WithMany("AuditLogs")
-                        .HasForeignKey("ServerId");
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("SIM.Domain.Entities.User", "User")
                         .WithMany("AuditLogs")
