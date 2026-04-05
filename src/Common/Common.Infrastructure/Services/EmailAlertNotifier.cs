@@ -1,8 +1,9 @@
-using System.Net;
-using System.Net.Mail;
 using Common.Application.Alert;
 using Common.Application.Interfaces;
+using MailKit.Net.Smtp;
+using MailKit.Security;
 using Microsoft.Extensions.Logging;
+using MimeKit;
 
 namespace Common.Infrastructure.Services;
 
@@ -36,18 +37,18 @@ public class EmailAlertNotifier : IAlertNotifier
 
         _logger.LogInformation("Sending alert '{Subject}' to {Count} recipient(s) via BCC.", subject, validEmails.Count);
 
-        using var client = new SmtpClient(_options.Host, _options.Port);
-        client.EnableSsl = _options.EnableSsl;
-        client.Credentials = new NetworkCredential(_options.Username, _options.AppPassword);
-
-        using var message = new MailMessage();
-        message.From = new MailAddress(_options.From);
+        var message = new MimeMessage();
+        message.From.Add(MailboxAddress.Parse(_options.From));
         message.Subject = subject;
-        message.Body = body;
+        message.Body = new TextPart("plain") { Text = body };
 
         foreach (var email in validEmails)
-            message.To.Add(email);
+            message.To.Add(MailboxAddress.Parse(email));
 
-        await client.SendMailAsync(message, ct);
+        using var client = new SmtpClient();
+        await client.ConnectAsync(_options.Host, _options.Port, SecureSocketOptions.StartTls, ct);
+        await client.AuthenticateAsync(_options.Username, _options.AppPassword, ct);
+        await client.SendAsync(message, ct);
+        await client.DisconnectAsync(true, ct);
     }
 }
