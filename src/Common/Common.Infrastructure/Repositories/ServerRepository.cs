@@ -20,4 +20,9 @@ public class ServerRepository : IServerRepository
             .Include(s => s.Assignments)
             .ThenInclude(a => a.User)
             .ToListAsync(ct);
+
+    public Task<Server?> GetWithAssignmentsAsync(Guid id, CancellationToken ct)
+        => _db.Servers
+            .Include(s => s.Assignments)
+            .FirstOrDefaultAsync(s => s.Id == id, ct);
 }

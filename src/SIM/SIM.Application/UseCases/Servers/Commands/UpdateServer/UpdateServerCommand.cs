@@ -10,6 +10,7 @@ public class UpdateServerCommand : IRequest<bool>
     public string InternalIp { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public string JobName { get; set; } = string.Empty;
-    public int AgentPort { get; set; } 
+    public int AgentPort { get; set; }
     public bool IsActive { get; set; }
+    public List<Guid> AssignedUserIds { get; set; } = [];
 }
