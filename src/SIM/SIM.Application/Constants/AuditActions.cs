@@ -13,6 +13,7 @@ public static class AuditActions
     public const string UserRoleChange   = "USER_ROLE_CHANGE";
     public const string UserStatusChange = "USER_STATUS_CHANGE";
     public const string UserDeleted      = "USER_DELETED";
+    public const string UserProfileUpdate = "USER_PROFILE_UPDATE";
 
     // Server
     public const string ServerAdd    = "SERVER_ADD";

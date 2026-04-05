@@ -13,3 +13,7 @@ public record CreateUserRequest(
 public record UpdateMyProfileRequest(
     string? FullName,
     string? Email);
+
+public record UpdateUserRequest(
+    string? FullName,
+    string? Email);

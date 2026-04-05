@@ -10,6 +10,7 @@ using SIM.Application.UseCases.Users.Commands.ChangeUserStatus;
 using SIM.Application.UseCases.Users.Commands.CreateUser;
 using SIM.Application.UseCases.Users.Commands.DeleteUser;
 using SIM.Application.UseCases.Users.Commands.UpdateMyProfile;
+using SIM.Application.UseCases.Users.Commands.UpdateUser;
 using SIM.Application.UseCases.Users.Queries.GetUserById;
 using SIM.Application.UseCases.Users.Queries.GetUsers;
 
@@ -89,6 +90,22 @@ public class UsersController : ControllerBase
             CurrentAdminId = currentAdminId,
         }, ct);
         return Ok(new { message = "User deleted successfully." });
+    }
+
+    [AuditLog(AuditActions.UserProfileUpdate, AuditCategories.User)]
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> UpdateUserProfile(
+        Guid id,
+        [FromBody] UpdateUserRequest body,
+        CancellationToken ct)
+    {
+        await _sender.Send(new UpdateUserCommand
+        {
+            Id       = id,
+            FullName = body.FullName,
+            Email    = body.Email,
+        }, ct);
+        return Ok(new { message = "User profile updated successfully." });
     }
 
     [AuditLog(AuditActions.UserCreated, AuditCategories.User)]
