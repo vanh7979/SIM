@@ -15,8 +15,8 @@ public class AlertEvaluator
     private readonly IAuditLogService _audit;
     private readonly ILogger<AlertEvaluator> _logger;
 
-    private static readonly TimeSpan ServiceThreshold  = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan AlertCooldown      = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan ServiceThreshold = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan AlertCooldown = TimeSpan.FromMinutes(5);
 
     // Key: (ServerId, AlertType) — persists across DI scopes, resets on process restart.
     // For distributed deployments, replace with a Redis-backed cache.
@@ -29,11 +29,11 @@ public class AlertEvaluator
         IAuditLogService audit,
         ILogger<AlertEvaluator> logger)
     {
-        _readRepo  = readRepo;
+        _readRepo = readRepo;
         _writeRepo = writeRepo;
-        _notifier  = notifier;
-        _audit     = audit;
-        _logger    = logger;
+        _notifier = notifier;
+        _audit = audit;
+        _logger = logger;
     }
 
     // -------------------------------------------------------------------------
@@ -53,11 +53,11 @@ public class AlertEvaluator
         {
             record = new AlertRecord
             {
-                ServerId         = server.Id,
-                Metric           = AlertMetric.Cpu,
-                CurrentState     = AlertState.Ok,
+                ServerId = server.Id,
+                Metric = AlertMetric.Cpu,
+                CurrentState = AlertState.Ok,
                 LastStateChangedAt = now,
-                LastAlertSentAt  = null
+                LastAlertSentAt = null
             };
             await _writeRepo.AddAsync(record, ct);
             isNew = true;
@@ -69,35 +69,26 @@ public class AlertEvaluator
             {
                 if (record.CurrentState == AlertState.Critical)
                 {
-                    record.CurrentState        = AlertState.Ok;
-                    record.LastStateChangedAt  = now;
-                    hasStateChanged            = true;
+                    record.CurrentState = AlertState.Ok;
+                    record.LastStateChangedAt = now;
+                    hasStateChanged = true;
                 }
                 else if (record.CurrentState == AlertState.Ok && record.LastAlertSentAt != null)
                 {
                     var stableDuration = now - record.LastStateChangedAt;
-                    if (stableDuration >= TimeSpan.FromSeconds(120) && CanSendAlert(server.Id, "CPU_RECOVERED"))
+                    if (stableDuration >= TimeSpan.FromSeconds(120))
                     {
-                        var emails = GetRecipientEmails(server);
-                        await _notifier.SendAsync(
-                            emails,
-                            "RECOVERED: CPU Usage Normal",
-                            $"Server: {server.Name}{Environment.NewLine}" +
-                            $"Status: CPU has stabilized at {cpu:F1}% for the last {stableDuration.TotalSeconds:F0}s.",
-                            ct);
-
                         await _audit.LogAsync(
-                            action:     "ALERT_RECOVERED",
-                            category:   "ALERT",
-                            username:   "system",
-                            serverId:   server.Id,
+                            action: "ALERT_RECOVERED",
+                            category: "ALERT",
+                            username: "system",
+                            serverId: server.Id,
                             serverName: server.Name,
-                            metadata:   new { metric = "CPU", value = cpu, recipients = emails },
-                            ct:         ct);
+                            metadata: new { metric = "CPU", value = cpu },
+                            ct: ct);
 
-                        MarkAlertSent(server.Id, "CPU_RECOVERED");
                         record.LastAlertSentAt = null;
-                        hasStateChanged        = true;
+                        hasStateChanged = true;
                     }
                 }
             }
@@ -105,9 +96,9 @@ public class AlertEvaluator
             {
                 if (record.CurrentState != AlertState.Critical)
                 {
-                    record.CurrentState       = AlertState.Critical;
+                    record.CurrentState = AlertState.Critical;
                     record.LastStateChangedAt = now;
-                    hasStateChanged           = true;
+                    hasStateChanged = true;
                 }
 
                 var highCpuDuration = now - record.LastStateChangedAt;
@@ -118,24 +109,35 @@ public class AlertEvaluator
                     var emails = GetRecipientEmails(server);
                     await _notifier.SendAsync(
                         emails,
-                        "ALERT: High CPU Usage Detected",
-                        $"Server: {server.Name}{Environment.NewLine}" +
-                        $"Status: CPU is at {cpu:F1}% (> 90%) for over {highCpuDuration.TotalSeconds:F0}s.{Environment.NewLine}" +
-                        $"Please check the processes on this server.",
+                        $"[ALERT] High CPU Usage — {server.Name}",
+                        FormatAlertBody(
+                            title: "High CPU Usage",
+                            fields:
+                            [
+                                ("Server", server.Name),
+                                ("Metric", "CPU Usage"),
+                                ("Current", $"{cpu:F1}%  (threshold > 90%)"),
+                                ("Duration", $"{highCpuDuration.TotalSeconds:F0}s"),
+                            ],
+                            note: "Please investigate the processes on this server."),
                         ct);
 
                     await _audit.LogAsync(
-                        action:     "ALERT_SENT",
-                        category:   "ALERT",
-                        username:   "system",
-                        serverId:   server.Id,
+                        action: "ALERT_SENT",
+                        category: "ALERT",
+                        username: "system",
+                        serverId: server.Id,
                         serverName: server.Name,
-                        metadata:   new { metric = "CPU", value = cpu, durationSeconds = (int)highCpuDuration.TotalSeconds, recipients = emails },
-                        ct:         ct);
+                        metadata: new
+                        {
+                            metric = "CPU", value = cpu, durationSeconds = (int)highCpuDuration.TotalSeconds,
+                            recipients = emails
+                        },
+                        ct: ct);
 
                     MarkAlertSent(server.Id, "CPU_HIGH");
                     record.LastAlertSentAt = now;
-                    hasStateChanged        = true;
+                    hasStateChanged = true;
                 }
             }
             else
@@ -143,7 +145,7 @@ public class AlertEvaluator
                 if (record.CurrentState == AlertState.Ok && record.LastAlertSentAt != null)
                 {
                     record.CurrentState = AlertState.Critical;
-                    hasStateChanged     = true;
+                    hasStateChanged = true;
                 }
             }
         }
@@ -169,19 +171,19 @@ public class AlertEvaluator
     {
         _logger.LogDebug("Checking service {Service} on {Server}: isUp={IsUp}", serviceName, server.Name, isUp);
 
-        var now    = DateTimeOffset.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         var record = existingRecords.FirstOrDefault(x =>
-            x.Metric    == AlertMetric.Service &&
+            x.Metric == AlertMetric.Service &&
             x.MetricKey == serviceName);
 
         if (record == null)
         {
             record = new AlertRecord
             {
-                ServerId           = server.Id,
-                Metric             = AlertMetric.Service,
-                MetricKey          = serviceName,
-                CurrentState       = isUp ? AlertState.Ok : AlertState.Pending,
+                ServerId = server.Id,
+                Metric = AlertMetric.Service,
+                MetricKey = serviceName,
+                CurrentState = isUp ? AlertState.Ok : AlertState.Pending,
                 LastStateChangedAt = now,
                 HasEverBeenHealthy = isUp
             };
@@ -198,40 +200,27 @@ public class AlertEvaluator
             if (!record.HasEverBeenHealthy)
             {
                 record.HasEverBeenHealthy = true;
-                isChanged                 = true;
+                isChanged = true;
             }
 
             if (record.CurrentState == AlertState.Critical)
             {
-                var alertType = $"SERVICE_RECOVERED:{serviceName}";
-                if (CanSendAlert(server.Id, alertType))
-                {
-                    var emails = GetRecipientEmails(server);
-                    await _notifier.SendAsync(
-                        emails,
-                        "SERVICE RECOVERED",
-                        $"{server.Name}: {serviceName} is back online",
-                        ct);
-
-                    await _audit.LogAsync(
-                        action:     "ALERT_RECOVERED",
-                        category:   "ALERT",
-                        username:   "system",
-                        serverId:   server.Id,
-                        serverName: server.Name,
-                        metadata:   new { metric = "SERVICE", service = serviceName, recipients = emails },
-                        ct:         ct);
-
-                    MarkAlertSent(server.Id, alertType);
-                }
+                await _audit.LogAsync(
+                    action: "ALERT_RECOVERED",
+                    category: "ALERT",
+                    username: "system",
+                    serverId: server.Id,
+                    serverName: server.Name,
+                    metadata: new { metric = "SERVICE", service = serviceName },
+                    ct: ct);
             }
 
             if (record.CurrentState != AlertState.Ok)
             {
-                record.CurrentState       = AlertState.Ok;
+                record.CurrentState = AlertState.Ok;
                 record.LastStateChangedAt = now;
-                record.LastAlertSentAt    = null;
-                isChanged                 = true;
+                record.LastAlertSentAt = null;
+                isChanged = true;
             }
 
             if (isChanged)
@@ -249,9 +238,9 @@ public class AlertEvaluator
 
         if (record.CurrentState == AlertState.Ok)
         {
-            record.CurrentState       = AlertState.Pending;
+            record.CurrentState = AlertState.Pending;
             record.LastStateChangedAt = now;
-            isChanged                 = true;
+            isChanged = true;
         }
         else if (record.CurrentState == AlertState.Pending)
         {
@@ -266,23 +255,33 @@ public class AlertEvaluator
                 var emails = GetRecipientEmails(server);
                 await _notifier.SendAsync(
                     emails,
-                    "SERVICE DOWN",
-                    $"{server.Name}: {serviceName} down for {durationText}",
+                    $"[ALERT] Service Down — {server.Name}",
+                    FormatAlertBody(
+                        title: "Service Down",
+                        fields:
+                        [
+                            ("Server", server.Name),
+                            ("Service", serviceName),
+                            ("Status", "DOWN"),
+                            ("Duration", durationText),
+                        ],
+                        note: "Please investigate this service."),
                     ct);
 
                 await _audit.LogAsync(
-                    action:     "ALERT_SENT",
-                    category:   "ALERT",
-                    username:   "system",
-                    serverId:   server.Id,
+                    action: "ALERT_SENT",
+                    category: "ALERT",
+                    username: "system",
+                    serverId: server.Id,
                     serverName: server.Name,
-                    metadata:   new { metric = "SERVICE", service = serviceName, downDuration = durationText, recipients = emails },
-                    ct:         ct);
+                    metadata: new
+                        { metric = "SERVICE", service = serviceName, downDuration = durationText, recipients = emails },
+                    ct: ct);
 
                 MarkAlertSent(server.Id, alertType);
-                record.CurrentState    = AlertState.Critical;
+                record.CurrentState = AlertState.Critical;
                 record.LastAlertSentAt = now;
-                isChanged              = true;
+                isChanged = true;
             }
         }
 
@@ -314,7 +313,7 @@ public class AlertEvaluator
             _logger.LogWarning(
                 "No active assigned users with email found for server {Server}. Falling back to admin email.",
                 server.Name);
-            return []; 
+            return [];
         }
 
         return emails;
@@ -330,4 +329,28 @@ public class AlertEvaluator
 
     private static void MarkAlertSent(Guid serverId, string alertType)
         => _lastSent[(serverId, alertType)] = DateTime.UtcNow;
+
+    private static string FormatAlertBody(string title, (string Label, string Value)[] fields, string note)
+    {
+        const string separator = "----------------------------------------";
+        const int labelWidth = 10;
+
+        var nl = Environment.NewLine;
+        var body = new System.Text.StringBuilder();
+
+        body.Append(separator).Append(nl);
+        body.Append($"  {title}").Append(nl);
+        body.Append(separator).Append(nl);
+        body.Append(nl);
+
+        foreach (var (label, value) in fields)
+            body.Append($"  {label.PadRight(labelWidth)}: {value}").Append(nl);
+
+        body.Append(nl);
+        body.Append($"  {note}").Append(nl);
+        body.Append(nl);
+        body.Append(separator);
+
+        return body.ToString();
+    }
 }

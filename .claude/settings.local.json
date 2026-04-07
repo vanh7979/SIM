@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Read(//mnt/d/**)",
-      "Bash(dotnet ef:*)",
-      "Bash(dotnet build:*)"
-    ]
-  }
-}
