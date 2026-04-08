@@ -15,8 +15,8 @@ public class AlertEvaluator
     private readonly IAuditLogService _audit;
     private readonly ILogger<AlertEvaluator> _logger;
 
-    private static readonly TimeSpan ServiceThreshold = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan AlertCooldown = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan ServiceThreshold = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan AlertCooldown = TimeSpan.FromMinutes(8);
 
     // Key: (ServerId, AlertType) — persists across DI scopes, resets on process restart.
     // For distributed deployments, replace with a Redis-backed cache.
@@ -102,10 +102,14 @@ public class AlertEvaluator
                 }
 
                 var highCpuDuration = now - record.LastStateChangedAt;
-                if (highCpuDuration >= TimeSpan.FromSeconds(30) &&
+                if (highCpuDuration >= TimeSpan.FromMinutes(3) &&
                     record.LastAlertSentAt == null &&
                     CanSendAlert(server.Id, "CPU_HIGH"))
                 {
+                    string cpuDurationText = highCpuDuration.TotalMinutes >= 1
+                        ? $"{(int)highCpuDuration.TotalMinutes}m {highCpuDuration.Seconds}s"
+                        : $"{highCpuDuration.Seconds}s";
+
                     var emails = GetRecipientEmails(server);
                     await _notifier.SendAsync(
                         emails,
@@ -117,7 +121,7 @@ public class AlertEvaluator
                                 ("Server", server.Name),
                                 ("Metric", "CPU Usage"),
                                 ("Current", $"{cpu:F1}%  (threshold > 90%)"),
-                                ("Duration", $"{highCpuDuration.TotalSeconds:F0}s"),
+                                ("Duration", cpuDurationText),
                             ],
                             note: "Please investigate the processes on this server."),
                         ct);
@@ -130,7 +134,7 @@ public class AlertEvaluator
                         serverName: server.Name,
                         metadata: new
                         {
-                            metric = "CPU", value = cpu, durationSeconds = (int)highCpuDuration.TotalSeconds,
+                            metric = "CPU", value = cpu, duration = cpuDurationText,
                             recipients = emails
                         },
                         ct: ct);
