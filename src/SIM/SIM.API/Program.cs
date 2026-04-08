@@ -100,7 +100,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 {
                     var path = ctx.HttpContext.Request.Path;
                     if (path.StartsWithSegments("/hubs/terminal") ||
-                        path.StartsWithSegments("/hubs/audit"))
+                        path.StartsWithSegments("/hubs/audit")         ||
+                        path.StartsWithSegments("/hubs/compose"))
                     {
                         ctx.Token = token;
                     }
@@ -228,6 +229,7 @@ app.UseAuthorization();
 
 app.MapHub<TerminalHub>("/hubs/terminal");
 app.MapHub<AuditHub>("/hubs/audit");
+app.MapHub<DockerComposeHub>("/hubs/compose");
 app.MapControllers();
 app.MapHealthChecks("/health");
 

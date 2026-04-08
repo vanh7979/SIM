@@ -1,7 +1,6 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SIM.Application.UseCases.Docker.Compose.Commands.RunCompose;
 using SIM.Application.UseCases.Docker.Compose.Queries.GetComposeServices;
 using SIM.Application.UseCases.Docker.Compose.Queries.GetDeployHistory;
 using SIM.Application.UseCases.Docker.Containers.Commands.DeleteContainer;
@@ -190,13 +189,6 @@ public class DockerController : ControllerBase
             ServerId = serverId,
             FilePath = filePath,
         }, ct);
-        return Ok(result);
-    }
-
-    [HttpPost("compose/run")]
-    public async Task<IActionResult> RunCompose([FromBody] RunComposeCommand command, CancellationToken ct)
-    {
-        var result = await _sender.Send(command, ct);
         return Ok(result);
     }
 
