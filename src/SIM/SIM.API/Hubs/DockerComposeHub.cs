@@ -83,6 +83,10 @@ public class DockerComposeHub : Hub
             return;
         }
 
+        // "up" must run detached — otherwise the process attaches to containers and never exits
+        if (action == "up" && !flags.Contains("-d"))
+            flags = [..flags, "-d"];
+
         // Send params to agent
         var payload = JsonSerializer.Serialize(
             new { compose_file = composeFile, action, flags },
