@@ -7,6 +7,7 @@ using SIM.Application.UseCases.Servers.Commands.CreateServer;
 using SIM.Application.UseCases.Servers.Commands.DeleteServer;
 using SIM.Application.UseCases.Servers.Commands.TestConnection;
 using SIM.Application.UseCases.Servers.Commands.UpdateServer;
+using SIM.Application.UseCases.Servers.Queries.GetServerById;
 using SIM.Application.UseCases.Servers.Queries.GetServers;
 
 namespace SIM.API.Controllers;
@@ -21,6 +22,15 @@ public class ServersController : ControllerBase
     public ServersController(ISender sender)
     {
         _sender = sender;
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetServerById(Guid id, CancellationToken ct)
+    {
+        var result = await _sender.Send(new GetServerByIdQuery { Id = id }, ct);
+        if (result is null)
+            return NotFound();
+        return Ok(result);
     }
 
     [HttpGet]
