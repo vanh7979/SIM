@@ -55,7 +55,7 @@ public class AgentClient :
 
         foreach (var line in metrics.Split('\n'))
         {
-            if (!line.StartsWith("agent_service_up")) continue;
+            if (!line.StartsWith("agent_service_running{")) continue;
 
             var nameStart   = line.IndexOf("service=\"") + 9;
             var nameEnd     = line.IndexOf("\"", nameStart);
