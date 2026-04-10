@@ -42,11 +42,14 @@ public class AgentClient :
             $"{agentUrl}/api/internal/processes", SnakeCase, ct) ?? new();
     }
 
-    public async Task<double> GetMaxCpuAsync(string agentUrl, CancellationToken ct)
+    public async Task<(double Cpu, int Cores)> GetAverageCpuAsync(string agentUrl, CancellationToken ct)
     {
         try
         {
             var metrics = await _http.GetStringAsync($"{agentUrl}/metrics", ct);
+
+            double? cpuPercent = null;
+            int cores = 1;
 
             foreach (var line in metrics.Split('\n'))
             {
@@ -55,33 +58,29 @@ public class AgentClient :
                     var valStr = line["agent_system_cpu_percent ".Length..].Trim();
                     if (double.TryParse(valStr, System.Globalization.NumberStyles.Float,
                             System.Globalization.CultureInfo.InvariantCulture, out double pct))
-                        return Math.Round(pct, 2);
-                    break;
+                        cpuPercent = pct;
                 }
-            }
-
-            var processes = await GetProcessesAsync(agentUrl, ct);
-            if (processes.Count == 0) return 0;
-
-            double maxCpuRaw = processes.Max(p => p.Cpu);
-            int cpuCores = 1;
-
-            foreach (var line in metrics.Split('\n'))
-            {
-                if (line.StartsWith("agent_system_cpu_cores "))
+                else if (line.StartsWith("agent_system_cpu_cores "))
                 {
                     var valStr = line["agent_system_cpu_cores ".Length..].Trim();
                     if (int.TryParse(valStr, out int parsedCores) && parsedCores > 0)
-                        cpuCores = parsedCores;
-                    break;
+                        cores = parsedCores;
                 }
             }
 
-            return Math.Round(maxCpuRaw / cpuCores, 2);
+            if (cpuPercent.HasValue)
+                return (Math.Round(cpuPercent.Value, 2), cores);
+
+            // Fallback for older agents: max process CPU / cpu_cores
+            var processes = await GetProcessesAsync(agentUrl, ct);
+            if (processes.Count == 0) return (0, cores);
+
+            double maxCpuRaw = processes.Max(p => p.Cpu);
+            return (Math.Round(maxCpuRaw / cores, 2), cores);
         }
         catch (Exception)
         {
-            return 0;
+            return (0, 1);
         }
     }
 

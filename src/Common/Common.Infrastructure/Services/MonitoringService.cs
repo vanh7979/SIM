@@ -38,11 +38,12 @@ public class MonitoringService
         foreach (var server in servers)
         {
             double cpu;
+            int cores;
 
             try
             {
-                cpu = await _processClient
-                    .GetMaxCpuAsync(server.AgentUrl, ct);
+                (cpu, cores) = await _processClient
+                    .GetAverageCpuAsync(server.AgentUrl, ct);
             }
             catch (Exception ex)
             {
@@ -56,15 +57,17 @@ public class MonitoringService
             }
 
             _logger.LogInformation(
-                "Monitoring {Server} ({Ip}) via {AgentUrl} | CPU = {Cpu}%",
+                "Monitoring {Server} ({Ip}) via {AgentUrl} | CPU = {Cpu}% ({Cores} cores)",
                 server.Name,
                 server.IpAddress,
                 server.AgentUrl,
-                cpu);
+                cpu,
+                cores);
 
             await _alertEvaluator.EvaluateCpuAsync(
                 server,
                 cpu,
+                cores,
                 ct);
             
             var serviceRecords = await _readAlertRecordRepo.Query()

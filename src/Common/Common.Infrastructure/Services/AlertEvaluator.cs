@@ -40,7 +40,7 @@ public class AlertEvaluator
     // CPU
     // -------------------------------------------------------------------------
 
-    public async Task EvaluateCpuAsync(Server server, double cpu, CancellationToken ct)
+    public async Task EvaluateCpuAsync(Server server, double cpu, int cores, CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
         var record = await _readRepo.Query()
@@ -65,7 +65,7 @@ public class AlertEvaluator
         }
         else
         {
-            if (cpu < 70)
+            if (cpu < 65)
             {
                 if (record.CurrentState == AlertState.Critical)
                 {
@@ -92,7 +92,7 @@ public class AlertEvaluator
                     }
                 }
             }
-            else if (cpu >= 90)
+            else if (cpu >= 80)
             {
                 if (record.CurrentState != AlertState.Critical)
                 {
@@ -120,7 +120,7 @@ public class AlertEvaluator
                             [
                                 ("Server", server.Name),
                                 ("Metric", "CPU Usage"),
-                                ("Current", $"{cpu:F1}%  (threshold > 90%)"),
+                                ("Current", $"{cpu:F1}% avg across {cores} cores (threshold > 80%)"),
                                 ("Duration", cpuDurationText),
                             ],
                             note: "Please investigate the processes on this server."),
