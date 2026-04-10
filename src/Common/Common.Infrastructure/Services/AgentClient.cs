@@ -44,8 +44,45 @@ public class AgentClient :
 
     public async Task<double> GetMaxCpuAsync(string agentUrl, CancellationToken ct)
     {
-        var processes = await GetProcessesAsync(agentUrl, ct);
-        return processes.Count == 0 ? 0 : processes.Max(p => p.Cpu);
+        try
+        {
+            var metrics = await _http.GetStringAsync($"{agentUrl}/metrics", ct);
+
+            foreach (var line in metrics.Split('\n'))
+            {
+                if (line.StartsWith("agent_system_cpu_percent "))
+                {
+                    var valStr = line["agent_system_cpu_percent ".Length..].Trim();
+                    if (double.TryParse(valStr, System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out double pct))
+                        return Math.Round(pct, 2);
+                    break;
+                }
+            }
+
+            var processes = await GetProcessesAsync(agentUrl, ct);
+            if (processes.Count == 0) return 0;
+
+            double maxCpuRaw = processes.Max(p => p.Cpu);
+            int cpuCores = 1;
+
+            foreach (var line in metrics.Split('\n'))
+            {
+                if (line.StartsWith("agent_system_cpu_cores "))
+                {
+                    var valStr = line["agent_system_cpu_cores ".Length..].Trim();
+                    if (int.TryParse(valStr, out int parsedCores) && parsedCores > 0)
+                        cpuCores = parsedCores;
+                    break;
+                }
+            }
+
+            return Math.Round(maxCpuRaw / cpuCores, 2);
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
     }
 
     public async Task<List<ServiceStatusDto>> GetServiceStatusesAsync(string agentUrl, CancellationToken ct)
