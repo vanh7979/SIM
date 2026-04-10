@@ -69,21 +69,33 @@ public class MonitoringService
                 cpu,
                 cores,
                 ct);
-            
-            var serviceRecords = await _readAlertRecordRepo.Query()
-                .Where(x => x.ServerId == server.Id && x.Metric == AlertMetric.Service)
-                .ToListAsync(ct);
-            
-            var services = await _processClient.GetServiceStatusesAsync(server.AgentUrl, ct);
 
-            foreach (var svc in services)
+            try
             {
-                await _alertEvaluator.EvaluateServiceAsync(
-                    server,
-                    svc.Name,
-                    svc.IsUp,
-                    serviceRecords, 
-                    ct);
+                var serviceRecords = await _readAlertRecordRepo.Query()
+                    .Where(x => x.ServerId == server.Id && x.Metric == AlertMetric.Service)
+                    .ToListAsync(ct);
+
+                var services = await _processClient.GetServiceStatusesAsync(server.AgentUrl, ct);
+
+                foreach (var svc in services)
+                {
+                    await _alertEvaluator.EvaluateServiceAsync(
+                        server,
+                        svc.Name,
+                        svc.IsUp,
+                        serviceRecords,
+                        ct);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to fetch services from {Server} ({Ip}) via {AgentUrl}",
+                    server.Name,
+                    server.IpAddress,
+                    server.AgentUrl);
             }
         }
     }
