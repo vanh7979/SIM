@@ -5,7 +5,9 @@ using SIM.API.Requests;
 using SIM.Application.UseCases.ServerFile.Commands.CreateServerDirectory;
 using SIM.Application.UseCases.ServerFile.Commands.DeleteServerItem;
 using SIM.Application.UseCases.ServerFile.Commands.RenameServerItem;
+using SIM.Application.UseCases.ServerFile.Commands.UploadServerFile;
 using SIM.Application.UseCases.ServerFile.Commands.WriteServerFile;
+using SIM.Application.UseCases.ServerFile.Query.DownloadServerFile;
 using SIM.Application.UseCases.ServerFile.Query.GetServerFiles;
 using SIM.Application.UseCases.ServerFile.Query.ReadServerFile;
 
@@ -75,5 +77,28 @@ public class FilesController : ControllerBase
         var success = await _sender.Send(
             new RenameServerItemCommand(request.ServerId, request.Path, request.NewName), ct);
         return success ? Ok(new { message = "Item renamed." }) : StatusCode(500, "Failed to rename item.");
+    }
+
+    [HttpGet("download")]
+    public async Task<IActionResult> DownloadFile(
+        [FromQuery] Guid serverId,
+        [FromQuery] string path,
+        CancellationToken ct = default)
+    {
+        var stream   = await _sender.Send(new DownloadServerFileQuery(serverId, path), ct);
+        var fileName = System.IO.Path.GetFileName(path);
+        return File(stream, "application/octet-stream", fileName);
+    }
+
+    [HttpPost("upload")]
+    public async Task<IActionResult> UploadFile(
+        [FromQuery] Guid serverId,
+        [FromQuery] string path,
+        IFormFile file,
+        CancellationToken ct = default)
+    {
+        var size = await _sender.Send(
+            new UploadServerFileCommand(serverId, path, file.OpenReadStream(), file.FileName), ct);
+        return Ok(new { message = "File uploaded.", size });
     }
 }

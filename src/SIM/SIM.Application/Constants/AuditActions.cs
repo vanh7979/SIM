@@ -32,10 +32,12 @@ public static class AuditActions
     public const string ServiceRestart = "SERVICE_RESTART";
 
     // File
-    public const string FileWrite  = "FILE_WRITE";
-    public const string FileDelete = "FILE_DELETE";
-    public const string FileMkdir  = "FILE_MKDIR";
-    public const string FileRename = "FILE_RENAME";
+    public const string FileWrite    = "FILE_WRITE";
+    public const string FileDelete   = "FILE_DELETE";
+    public const string FileMkdir    = "FILE_MKDIR";
+    public const string FileRename   = "FILE_RENAME";
+    public const string FileDownload = "FILE_DOWNLOAD";
+    public const string FileUpload   = "FILE_UPLOAD";
 
     // Terminal
     public const string TerminalConnect    = "TERMINAL_CONNECT";

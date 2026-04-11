@@ -304,6 +304,30 @@ public class AgentClient :
         return true;
     }
 
+    public async Task<Stream> DownloadFileAsync(string agentUrl, string path, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/files/download?path={Uri.EscapeDataString(path)}",
+            HttpCompletionOption.ResponseHeadersRead, ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadAsStreamAsync(ct);
+    }
+
+    public async Task<long> UploadFileAsync(string agentUrl, string path, Stream content, string fileName, CancellationToken ct)
+    {
+        using var form = new MultipartFormDataContent();
+        using var streamContent = new StreamContent(content);
+        form.Add(streamContent, "file", fileName);
+
+        var response = await _http.PostAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/files/upload?path={Uri.EscapeDataString(path)}",
+            form, ct);
+        await EnsureSuccessAsync(response, ct);
+
+        var result = await response.Content.ReadFromJsonAsync<UploadResult>(SnakeCase, ct);
+        return result?.Size ?? 0;
+    }
+
     // ── IDockerImageAgentClient ───────────────────────────────────────────────
 
     public async Task<List<DockerImageDto>> GetImagesAsync(string agentUrl, CancellationToken ct)
@@ -416,6 +440,13 @@ public class AgentClient :
     private sealed class MessageResult
     {
         public string Message { get; init; } = string.Empty;
+    }
+
+    private sealed class UploadResult
+    {
+        public string Message { get; init; } = string.Empty;
+        public string Path    { get; init; } = string.Empty;
+        public long   Size    { get; init; }
     }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken ct)

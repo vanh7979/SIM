@@ -10,4 +10,6 @@ public interface IFileAgentClient
     Task<bool> CreateDirectoryAsync(string agentUrl, string path, CancellationToken ct);
     Task<bool> DeleteItemAsync(string agentUrl, string path, CancellationToken ct);
     Task<bool> RenameItemAsync(string agentUrl, string path, string newName, CancellationToken ct);
+    Task<Stream> DownloadFileAsync(string agentUrl, string path, CancellationToken ct);
+    Task<long> UploadFileAsync(string agentUrl, string path, Stream content, string fileName, CancellationToken ct);
 }
