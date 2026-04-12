@@ -216,14 +216,21 @@ public class AgentClient :
 
     public async Task<List<SystemServiceDto>> GetSystemServicesAsync(string agentUrl, CancellationToken ct)
     {
-        var response = await _http.GetAsync(
-            $"{agentUrl.TrimEnd('/')}/api/internal/services", ct);
-        if (!response.IsSuccessStatusCode) return new();
+        try
+        {
+            var response = await _http.GetAsync(
+                $"{agentUrl.TrimEnd('/')}/api/internal/services", ct);
+            if (!response.IsSuccessStatusCode) return new();
 
-        var services = await response.Content
-            .ReadFromJsonAsync<List<SystemServiceDto>>(SnakeCase, ct);
+            var services = await response.Content
+                .ReadFromJsonAsync<List<SystemServiceDto>>(SnakeCase, ct);
 
-        return services?.Where(s => s.Name != "●").ToList() ?? new();
+            return services?.Where(s => s.Name != "●").ToList() ?? new();
+        }
+        catch (HttpRequestException)
+        {
+            return new();
+        }
     }
 
     public async Task<string> GetSystemServiceLogsAsync(string agentUrl, string serviceName, int tail, CancellationToken ct)

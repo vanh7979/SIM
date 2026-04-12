@@ -16,5 +16,5 @@ public sealed class JwtOptions
     public string Audience { get; set; } = null!;
 
     /// <summary>Token lifetime in MINUTES (not days).</summary>
-    public int ExpiresInMinutes { get; set; } = 60;
+    public int ExpiresInMinutes { get; set; } = 480;
 }
