@@ -24,7 +24,6 @@ public class DeleteServerCommandHandler : IRequestHandler<DeleteServerCommand, b
             ?? throw new NotFoundException(nameof(Server), request.Id);
 
         _serverWriteRepo.Remove(server);
-        await _serverWriteRepo.SaveChangesAsync(ct);
         return true;
     }
 }

@@ -52,7 +52,6 @@ public class UpdateServerCommandHandler : IRequestHandler<UpdateServerCommand, b
             }, ct);
 
         _serverWriteRepo.Update(server);
-        await _serverWriteRepo.SaveChangesAsync(ct);
         return true;
     }
 }

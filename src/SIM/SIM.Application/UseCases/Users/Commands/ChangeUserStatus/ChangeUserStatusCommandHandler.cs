@@ -32,7 +32,6 @@ public class ChangeUserStatusCommandHandler : IRequestHandler<ChangeUserStatusCo
 
         user.IsActive = request.IsActive;
         _writeRepo.Update(user);
-        await _writeRepo.SaveChangesAsync(ct);
 
         await _audit.LogAsync(
             action:   AuditActions.UserStatusChange,

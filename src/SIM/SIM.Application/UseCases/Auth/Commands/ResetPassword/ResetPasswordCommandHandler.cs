@@ -38,7 +38,6 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,
 
         user.PasswordHash = _hasher.Hash(request.NewPassword);
         _writeRepo.Update(user);
-        await _writeRepo.SaveChangesAsync(ct);
 
         await _audit.LogAsync(
             action:   AuditActions.PasswordReset,

@@ -34,7 +34,6 @@ public class ChangeUserRoleCommandHandler : IRequestHandler<ChangeUserRoleComman
 
         user.Role = request.NewRole;
         _writeRepo.Update(user);
-        await _writeRepo.SaveChangesAsync(ct);
 
         await _audit.LogAsync(
             action:   AuditActions.UserRoleChange,

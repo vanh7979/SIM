@@ -32,7 +32,6 @@ public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand, bool>
                 "User has active server assignments. Remove all assignments before deleting.");
 
         _writeRepo.Remove(user);
-        await _writeRepo.SaveChangesAsync(ct);
         return true;
     }
 }

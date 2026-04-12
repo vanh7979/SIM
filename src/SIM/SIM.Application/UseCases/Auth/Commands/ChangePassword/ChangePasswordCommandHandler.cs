@@ -41,7 +41,6 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
 
         user.PasswordHash = _hasher.Hash(request.NewPassword);
         _writeRepo.Update(user);
-        await _writeRepo.SaveChangesAsync(ct);
 
         await _audit.LogAsync(
             action:    AuditActions.PasswordChanged,
