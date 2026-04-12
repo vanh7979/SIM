@@ -8,16 +8,13 @@ public class UpdateUserServerPermissionsCommandHandler : IRequestHandler<UpdateU
 {
     private readonly IReadRepository<UserServerPermission>  _readRepo;
     private readonly IWriteRepository<UserServerPermission> _writeRepo;
-    private readonly IUnitOfWork                            _uow;
 
     public UpdateUserServerPermissionsCommandHandler(
         IReadRepository<UserServerPermission>  readRepo,
-        IWriteRepository<UserServerPermission> writeRepo,
-        IUnitOfWork                            uow)
+        IWriteRepository<UserServerPermission> writeRepo)
     {
         _readRepo  = readRepo;
         _writeRepo = writeRepo;
-        _uow       = uow;
     }
 
     public async Task Handle(UpdateUserServerPermissionsCommand request, CancellationToken ct)
@@ -39,7 +36,5 @@ public class UpdateUserServerPermissionsCommandHandler : IRequestHandler<UpdateU
 
         foreach (var p in incoming)
             await _writeRepo.AddAsync(p, ct);
-
-        await _uow.SaveChangesAsync(ct);
     }
 }
