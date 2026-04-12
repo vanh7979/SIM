@@ -31,6 +31,12 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
             .HasForeignKey(a => a.ServerId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        modelBuilder.Entity<AuditLog>()
+            .HasOne(a => a.User)
+            .WithMany(u => u.AuditLogs)
+            .HasForeignKey(a => a.UserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         modelBuilder.Entity<ServerAssignment>()
             .HasOne(sa => sa.Server)
             .WithMany(s => s.Assignments)

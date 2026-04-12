@@ -365,7 +365,8 @@ namespace SIM.Infrastructure.Migrations
 
                     b.HasOne("SIM.Domain.Entities.User", "User")
                         .WithMany("AuditLogs")
-                        .HasForeignKey("UserId");
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Server");
 
