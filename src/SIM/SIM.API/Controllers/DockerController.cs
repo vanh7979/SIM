@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SIM.API.Filters;
 using SIM.Application.UseCases.Docker.Compose.Queries.GetComposeServices;
 using SIM.Application.UseCases.Docker.Compose.Queries.GetDeployHistory;
 using SIM.Application.UseCases.Docker.Containers.Commands.DeleteContainer;
@@ -22,6 +23,7 @@ namespace SIM.API.Controllers;
 [Route("docker")]
 [ApiController]
 [Authorize]
+[RequireServerAccess]
 public class DockerController : ControllerBase
 {
     private readonly ISender _sender;

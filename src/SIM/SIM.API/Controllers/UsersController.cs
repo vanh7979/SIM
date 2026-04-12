@@ -11,7 +11,9 @@ using SIM.Application.UseCases.Users.Commands.CreateUser;
 using SIM.Application.UseCases.Users.Commands.DeleteUser;
 using SIM.Application.UseCases.Users.Commands.UpdateMyProfile;
 using SIM.Application.UseCases.Users.Commands.UpdateUser;
+using SIM.Application.UseCases.Users.Commands.UpdateUserServerPermissions;
 using SIM.Application.UseCases.Users.Queries.GetUserById;
+using SIM.Application.UseCases.Users.Queries.GetUserServerPermissions;
 using SIM.Application.UseCases.Users.Queries.GetUsers;
 
 namespace SIM.API.Controllers;
@@ -127,6 +129,30 @@ public class UsersController : ControllerBase
         }, ct);
 
         return CreatedAtAction(nameof(GetUser), new { id }, new { id, message = "User created successfully." });
+    }
+
+    [HttpGet("{id:guid}/server-permissions")]
+    public async Task<IActionResult> GetServerPermissions(Guid id, CancellationToken ct)
+    {
+        var serverIds = await _sender.Send(
+            new GetUserServerPermissionsQuery { UserId = id }, ct);
+
+        return Ok(serverIds);
+    }
+
+    [HttpPut("{id:guid}/server-permissions")]
+    public async Task<IActionResult> UpdateServerPermissions(
+        Guid id,
+        [FromBody] List<Guid> serverIds,
+        CancellationToken ct)
+    {
+        await _sender.Send(new UpdateUserServerPermissionsCommand
+        {
+            UserId    = id,
+            ServerIds = serverIds,
+        }, ct);
+
+        return Ok(new { message = "Server permissions updated." });
     }
 
     [Authorize]

@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIM.API.Filters;
+
 using SIM.Application.Constants;
 using SIM.Application.UseCases.Servers.Commands.CreateServer;
 using SIM.Application.UseCases.Servers.Commands.DeleteServer;
@@ -25,6 +26,7 @@ public class ServersController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [RequireServerAccess("id")]
     public async Task<IActionResult> GetServerById(Guid id, CancellationToken ct)
     {
         var result = await _sender.Send(new GetServerByIdQuery { Id = id }, ct);

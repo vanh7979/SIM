@@ -10,6 +10,7 @@ public class User
     public string Role { get; set; } = "User";
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
-public ICollection<ServerAssignment> Assignments { get; init; } = new List<ServerAssignment>();
-    public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+    public ICollection<ServerAssignment>    Assignments       { get; init; } = new List<ServerAssignment>();
+    public ICollection<AuditLog>            AuditLogs         { get; set; }  = new List<AuditLog>();
+    public ICollection<UserServerPermission> ServerPermissions { get; init; } = new List<UserServerPermission>();
 }

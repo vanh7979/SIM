@@ -12,6 +12,7 @@ public class Server
     public string InternalIp { get; set; } = string.Empty;
     public int AgentPort { get; set; }
     public string AgentUrl { get; set; } = null!;
-    public ICollection<ServerAssignment> Assignments { get; set; } = new List<ServerAssignment>();
-    public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+    public ICollection<ServerAssignment>     Assignments       { get; set; }  = new List<ServerAssignment>();
+    public ICollection<AuditLog>             AuditLogs         { get; set; }  = new List<AuditLog>();
+    public ICollection<UserServerPermission> UserPermissions   { get; set; }  = new List<UserServerPermission>();
 }

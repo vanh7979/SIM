@@ -15,5 +15,7 @@ public class CurrentUserService : ICurrentUserService
     public string? Username => _http.HttpContext?.User.FindFirstValue("preferred_username")
                            ?? _http.HttpContext?.User.FindFirstValue("name");
 
+    public string? Role => _http.HttpContext?.User.FindFirstValue(ClaimTypes.Role);
+
     public string? IpAddress => _http.HttpContext?.Connection.RemoteIpAddress?.ToString();
 }

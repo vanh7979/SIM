@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SIM.API.Filters;
 using SIM.Application.UseCases.Containers.Commands.RestartContainer;
 using SIM.Application.UseCases.Containers.Commands.StartContainer;
 using SIM.Application.UseCases.Containers.Commands.StopContainer;
@@ -12,6 +13,7 @@ namespace SIM.API.Controllers;
 [Route("containers")]
 [ApiController]
 [Authorize]
+[RequireServerAccess]
 public class ContainersController : ControllerBase
 {
     private readonly ISender _sender;

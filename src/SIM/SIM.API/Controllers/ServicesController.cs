@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SIM.API.Filters;
 using SIM.Application.UseCases.SystemServices.Commands.RestartSystemService;
 using SIM.Application.UseCases.SystemServices.Commands.StartSystemServices;
 using SIM.Application.UseCases.SystemServices.Commands.StopSystemService;
@@ -12,6 +13,7 @@ namespace SIM.API.Controllers;
 [Route("services")]
 [ApiController]
 [Authorize]
+[RequireServerAccess]
 public class ServicesController : ControllerBase
 {
     private readonly ISender _sender;

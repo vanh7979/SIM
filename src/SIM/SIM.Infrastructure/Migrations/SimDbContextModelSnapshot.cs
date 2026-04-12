@@ -334,6 +334,28 @@ namespace SIM.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SIM.Domain.Entities.UserServerPermission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServerId");
+
+                    b.HasIndex("UserId", "ServerId")
+                        .IsUnique();
+
+                    b.ToTable("UserServerPermissions");
+                });
+
             modelBuilder.Entity("SIM.Domain.Entities.AuditLog", b =>
                 {
                     b.HasOne("SIM.Domain.Entities.Server", "Server")
@@ -380,11 +402,32 @@ namespace SIM.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("SIM.Domain.Entities.UserServerPermission", b =>
+                {
+                    b.HasOne("SIM.Domain.Entities.Server", "Server")
+                        .WithMany("UserPermissions")
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SIM.Domain.Entities.User", "User")
+                        .WithMany("ServerPermissions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Server");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("SIM.Domain.Entities.Server", b =>
                 {
                     b.Navigation("Assignments");
 
                     b.Navigation("AuditLogs");
+
+                    b.Navigation("UserPermissions");
                 });
 
             modelBuilder.Entity("SIM.Domain.Entities.User", b =>
@@ -392,6 +435,8 @@ namespace SIM.Infrastructure.Migrations
                     b.Navigation("Assignments");
 
                     b.Navigation("AuditLogs");
+
+                    b.Navigation("ServerPermissions");
                 });
 #pragma warning restore 612, 618
         }

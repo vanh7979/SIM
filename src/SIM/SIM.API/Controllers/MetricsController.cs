@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SIM.API.Filters;
 using SIM.Application.UseCases.Prometheus.Queries.GetServerMetrics;
 using SIM.Application.UseCases.Prometheus.Queries.GetServerStatus;
 
@@ -26,6 +27,7 @@ public class MetricsController : ControllerBase
     }
 
     [HttpGet("{serverId:guid}")]
+    [RequireServerAccess]
     public async Task<IActionResult> GetServerMetrics(Guid serverId, CancellationToken ct)
     {
         var result = await _sender.Send(new GetServerMetricsQuery(serverId), ct);

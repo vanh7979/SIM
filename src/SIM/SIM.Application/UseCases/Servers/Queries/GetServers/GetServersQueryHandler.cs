@@ -9,15 +9,25 @@ namespace SIM.Application.UseCases.Servers.Queries.GetServers;
 public class GetServersQueryHandler : IRequestHandler<GetServersQuery, List<ServerDto>>
 {
     private readonly IReadRepository<Server> _repo;
+    private readonly ICurrentUserService     _currentUser;
 
-    public GetServersQueryHandler(IReadRepository<Server> repo) => _repo = repo;
+    public GetServersQueryHandler(IReadRepository<Server> repo, ICurrentUserService currentUser)
+    {
+        _repo        = repo;
+        _currentUser = currentUser;
+    }
 
     public async Task<List<ServerDto>> Handle(GetServersQuery request, CancellationToken ct)
     {
         var q = _repo.Query()
             .Include(s => s.Assignments)
                 .ThenInclude(a => a.User)
+            .Include(s => s.UserPermissions)
             .AsQueryable();
+
+        // Non-admin users only see servers they have explicit permission for
+        if (_currentUser.Role != "Admin" && _currentUser.UserId.HasValue)
+            q = q.Where(s => s.UserPermissions.Any(p => p.UserId == _currentUser.UserId.Value));
 
         if (request.IsActive.HasValue)
             q = q.Where(s => s.IsActive == request.IsActive.Value);

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SIM.API.Filters;
 using SIM.API.Requests;
 using SIM.Application.UseCases.ServerFile.Commands.CreateServerDirectory;
 using SIM.Application.UseCases.ServerFile.Commands.DeleteServerItem;
@@ -16,6 +17,7 @@ namespace SIM.API.Controllers;
 [Route("files")]
 [ApiController]
 [Authorize]
+[RequireServerAccess]
 public class FilesController : ControllerBase
 {
     private readonly ISender _sender;

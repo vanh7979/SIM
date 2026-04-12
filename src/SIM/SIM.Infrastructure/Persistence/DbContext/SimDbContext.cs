@@ -14,7 +14,8 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
     public DbSet<ServerAssignment> ServerAssignments => Set<ServerAssignment>();
     public DbSet<AlertRecord> AlertRecords => Set<AlertRecord>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
-    public DbSet<DeployHistory> DeployHistories => Set<DeployHistory>();
+    public DbSet<DeployHistory>        DeployHistories     => Set<DeployHistory>();
+    public DbSet<UserServerPermission> UserServerPermissions => Set<UserServerPermission>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -39,6 +40,22 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
             .HasOne(sa => sa.User)
             .WithMany(u => u.Assignments)
             .HasForeignKey(sa => sa.UserId);
+
+        modelBuilder.Entity<UserServerPermission>()
+            .HasOne(p => p.Server)
+            .WithMany(s => s.UserPermissions)
+            .HasForeignKey(p => p.ServerId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<UserServerPermission>()
+            .HasOne(p => p.User)
+            .WithMany(u => u.ServerPermissions)
+            .HasForeignKey(p => p.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<UserServerPermission>()
+            .HasIndex(p => new { p.UserId, p.ServerId })
+            .IsUnique();
         
         modelBuilder.Entity<Server>().HasData(
             new Server
