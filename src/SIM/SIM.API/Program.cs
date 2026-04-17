@@ -2,7 +2,6 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
-using SIM.API.Logging;
 using Common.Application.Alert;
 using Common.Application.Interfaces;
 using Common.Infrastructure.Configuration;
@@ -24,8 +23,6 @@ using SIM.Application.UseCases.Auth.Commands.Login;
 using SIM.Infrastructure.Persistence.DbContext;
 
 var builder = WebApplication.CreateBuilder(args);
-
-SerilogSetup.Configure(builder);
 
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 builder.Services.Configure<AgentOptions>(builder.Configuration.GetSection(AgentOptions.SectionName));
@@ -70,7 +67,6 @@ builder.Services.AddScoped<ITelegramNotifier, TelegramNotifier>();
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(typeof(LoginCommand).Assembly);
-    cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
     cfg.AddOpenBehavior(typeof(UnitOfWorkBehavior<,>));
 });
 

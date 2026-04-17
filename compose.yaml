@@ -1,15 +1,15 @@
-services:
+﻿services:
   sim.db:
     container_name: sim_postgres
     image: postgres:15.14
     restart: always
     shm_size: 128mb
     ports:
-      - "15432:5432"
+      - "15432:5432" 
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: secret
-      POSTGRES_DB: sim_db
+      POSTGRES_DB: sim_db 
     networks:
       - sim_net
     volumes:
@@ -19,47 +19,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
-
+  
   mailhog:
     image: mailhog/mailhog
     container_name: sim-mailhog
     ports:
-      - "1025:1025"
-      - "8025:8025"
-    networks:
-      - sim_net
-
-  sim_loki:
-    image: grafana/loki:3.0.0
-    container_name: sim_loki
-    restart: unless-stopped
-    ports:
-      - "3100:3100"
-    command: -config.file=/etc/loki/local-config.yaml
-    networks:
-      - sim_net
-    volumes:
-      - /var/lib/sim/loki:/loki
-
-  sim_alloy:
-    image: grafana/alloy:latest
-    container_name: sim_alloy
-    restart: unless-stopped
-    ports:
-      - "4317:4317"   # OTLP gRPC — app push logs vào đây
-      - "12345:12345" # Alloy UI
-    volumes:
-      - ./alloy-config.alloy:/etc/alloy/config.alloy
-    command: run /etc/alloy/config.alloy
-    depends_on:
-      - sim_loki
-    networks:
-      - sim_net
-
-
+      - "1025:1025"   
+      - "8025:8025"   
 networks:
   sim_net:
     driver: bridge
 
 volumes:
   sim_data:
+
