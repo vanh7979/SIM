@@ -24,12 +24,41 @@
     image: mailhog/mailhog
     container_name: sim-mailhog
     ports:
-      - "1025:1025"   
-      - "8025:8025"   
+      - "1025:1025"
+      - "8025:8025"
+
+  sim_loki:
+    container_name: sim_loki
+    image: grafana/loki:3.2.0
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    networks:
+      - sim_net
+
+  sim_alloy:
+    container_name: sim_alloy
+    image: grafana/alloy:v1.6.0
+    restart: unless-stopped
+    ports:
+      - "4317:4317"
+    command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.alloy
+    volumes:
+      - ./alloy-config.alloy:/etc/alloy/config.alloy:ro
+    networks:
+      - sim_net
+    depends_on:
+      - sim_loki
+
 networks:
   sim_net:
     driver: bridge
 
 volumes:
   sim_data:
+  loki_data:
 

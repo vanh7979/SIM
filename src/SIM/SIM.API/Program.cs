@@ -12,8 +12,10 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Serilog;
 using SIM.API.BackgroundJobs;
 using SIM.API.Hubs;
+using SIM.API.Logging;
 using SIM.API.MediatR;
 using SIM.API.Middleware;
 using SIM.API.Services;
@@ -23,6 +25,8 @@ using SIM.Application.UseCases.Auth.Commands.Login;
 using SIM.Infrastructure.Persistence.DbContext;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog(SerilogSetup.Configure);
 
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 builder.Services.Configure<AgentOptions>(builder.Configuration.GetSection(AgentOptions.SectionName));
@@ -67,6 +71,7 @@ builder.Services.AddScoped<ITelegramNotifier, TelegramNotifier>();
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(typeof(LoginCommand).Assembly);
+    cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
     cfg.AddOpenBehavior(typeof(UnitOfWorkBehavior<,>));
 });
 

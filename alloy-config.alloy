@@ -1,0 +1,22 @@
+// Receive OTLP logs from sim-api over gRPC
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  output {
+    logs = [otelcol.exporter.loki.default.input]
+  }
+}
+
+// Convert OTLP log format → Loki format
+otelcol.exporter.loki "default" {
+  forward_to = [loki.write.default.receiver]
+}
+
+// Push to Loki HTTP API
+loki.write "default" {
+  endpoint {
+    url = "http://sim-loki:3100/loki/api/v1/push"
+  }
+}
