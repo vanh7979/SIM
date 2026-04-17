@@ -17,6 +17,7 @@ public static class SerilogSetup
             .MinimumLevel.Information()
             .MinimumLevel.Override("Microsoft",                                      LogEventLevel.Warning)
             .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning)
+            .MinimumLevel.Override("System.Net.Http.HttpClient",                    LogEventLevel.Warning)
             .Enrich.FromLogContext()
             .Enrich.With(new LongLogEnricher(longLogLimit));
 
