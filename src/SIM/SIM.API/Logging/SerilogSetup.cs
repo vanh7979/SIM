@@ -18,6 +18,8 @@ public static class SerilogSetup
             .MinimumLevel.Override("Microsoft",                                      LogEventLevel.Warning)
             .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning)
             .MinimumLevel.Override("System.Net.Http.HttpClient",                    LogEventLevel.Warning)
+            .MinimumLevel.Override("Common.Infrastructure.Services.MonitoringService", LogEventLevel.Warning)
+            .MinimumLevel.Override("SIM.API.BackgroundJobs.MonitoringWorker",          LogEventLevel.Warning)
             .Enrich.FromLogContext()
             .Enrich.With(new LongLogEnricher(longLogLimit));
 
