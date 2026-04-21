@@ -2,7 +2,9 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Common.Infrastructure.Configuration;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Options;
 using SIM.API.Hubs;
 using SIM.Domain.ValueObjects;
 
@@ -11,13 +13,18 @@ namespace SIM.API.Services;
 public class TerminalProxyService
 {
     private readonly ConcurrentDictionary<string, TerminalConnection> _conns = new();
-    private readonly IHubContext<TerminalHub> _hub;
-    private readonly ILogger<TerminalProxyService> _logger;
+    private readonly IHubContext<TerminalHub>                         _hub;
+    private readonly ILogger<TerminalProxyService>                    _logger;
+    private readonly string                                           _apiKey;
 
-    public TerminalProxyService(IHubContext<TerminalHub> hub, ILogger<TerminalProxyService> logger)
+    public TerminalProxyService(
+        IHubContext<TerminalHub>    hub,
+        ILogger<TerminalProxyService> logger,
+        IOptions<AgentOptions>      agentOptions)
     {
-        _hub = hub;
+        _hub    = hub;
         _logger = logger;
+        _apiKey = agentOptions.Value.ApiKey;
     }
 
     public async Task OpenAsync(string signalRConnectionId, string agentHttpUrl, CancellationToken ct)
@@ -34,8 +41,8 @@ public class TerminalProxyService
 
             string wsBaseUrl = agentHttpUrl.Replace("http://", "ws://").Replace("https://", "wss://");
             wsBaseUrl = wsBaseUrl.TrimEnd('/');
-            
-            string fullWsUrl = $"{wsBaseUrl}/api/internal/terminal";
+
+            string fullWsUrl = $"{wsBaseUrl}/api/internal/terminal?api_key={Uri.EscapeDataString(_apiKey)}";
             var wsUri = new Uri(fullWsUrl);
             
             _logger.LogInformation("Connecting WebSocket to Agent: {Url}", fullWsUrl);
