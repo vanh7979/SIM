@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIM.API.Filters;
+using SIM.Application.Interfaces;
 using SIM.Application.UseCases.Docker.Compose.Queries.GetComposeServices;
 using SIM.Application.UseCases.Docker.Compose.Queries.GetDeployHistory;
 using SIM.Application.UseCases.Docker.Containers.Commands.DeleteContainer;
@@ -26,11 +27,13 @@ namespace SIM.API.Controllers;
 [RequireServerAccess]
 public class DockerController : ControllerBase
 {
-    private readonly ISender _sender;
+    private readonly ISender   _sender;
+    private readonly IJobStore _jobStore;
 
-    public DockerController(ISender sender)
+    public DockerController(ISender sender, IJobStore jobStore)
     {
-        _sender = sender;
+        _sender   = sender;
+        _jobStore = jobStore;
     }
 
     // ── Images ───────────────────────────────────────────────────────────────
@@ -114,7 +117,15 @@ public class DockerController : ControllerBase
     [HttpPost("containers/redeploy")]
     public async Task<IActionResult> RedeployContainer([FromBody] RedeployContainerCommand command, CancellationToken ct)
     {
-        var result = await _sender.Send(command, ct);
+        var jobId = await _sender.Send(command, ct);
+        return Accepted(new { jobId });
+    }
+
+    [HttpGet("jobs/{jobId:guid}")]
+    public IActionResult GetRedeployJob(Guid jobId)
+    {
+        var result = _jobStore.Get(jobId);
+        if (result is null) return NotFound();
         return Ok(result);
     }
 

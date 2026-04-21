@@ -179,6 +179,32 @@ public class AgentClient :
         return await response.Content.ReadFromJsonAsync<DockerContainerStatsDto>(SnakeCase, ct) ?? new();
     }
 
+    public async Task<AgentRedeployStartDto> StartRedeployAsync(string agentUrl, string containerName, string imageName, CancellationToken ct)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/redeploy",
+            new { container_name = containerName, image_name = imageName },
+            ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<AgentRedeployStartDto>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<AgentJobStatusDto> GetAgentJobAsync(string agentUrl, string jobId, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/jobs/{Uri.EscapeDataString(jobId)}", ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<AgentJobStatusDto>(SnakeCase, ct) ?? new();
+    }
+
+    public async Task<AgentContainerStatusDto> GetContainerStatusAsync(string agentUrl, string containerName, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{Uri.EscapeDataString(containerName)}/status", ct);
+        await EnsureSuccessAsync(response, ct);
+        return await response.Content.ReadFromJsonAsync<AgentContainerStatusDto>(SnakeCase, ct) ?? new();
+    }
+
     public async Task<string> DeleteContainerAsync(string agentUrl, string containerId, bool force, CancellationToken ct)
     {
         var response = await _http.DeleteAsync(

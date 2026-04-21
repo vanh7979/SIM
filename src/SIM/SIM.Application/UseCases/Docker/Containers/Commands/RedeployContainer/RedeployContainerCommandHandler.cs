@@ -1,36 +1,33 @@
-using Common.Application.DTOs.Docker;
 using Common.Application.Interfaces;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using SIM.Application.Constants;
+using SIM.Application.Interfaces;
+using SIM.Application.Models;
 using SIM.Domain.Entities;
 using SIM.Domain.Exceptions;
 
 namespace SIM.Application.UseCases.Docker.Containers.Commands.RedeployContainer;
 
-public class RedeployContainerCommandHandler : IRequestHandler<RedeployContainerCommand, DockerRedeployResultDto>
+public class RedeployContainerCommandHandler : IRequestHandler<RedeployContainerCommand, Guid>
 {
-    private readonly IContainerAgentClient          _containerClient;
-    private readonly IReadRepository<Server>        _serverRepo;
-    private readonly IWriteRepository<DeployHistory> _historyRepo;
-    private readonly IAuditLogService               _audit;
-    private readonly ICurrentUserService            _currentUser;
+    private readonly IReadRepository<Server> _serverRepo;
+    private readonly IRedeployJobQueue       _queue;
+    private readonly IJobStore               _store;
+    private readonly ICurrentUserService     _currentUser;
 
     public RedeployContainerCommandHandler(
-        IContainerAgentClient           containerClient,
-        IReadRepository<Server>         serverRepo,
-        IWriteRepository<DeployHistory> historyRepo,
-        IAuditLogService                audit,
-        ICurrentUserService             currentUser)
+        IReadRepository<Server> serverRepo,
+        IRedeployJobQueue       queue,
+        IJobStore               store,
+        ICurrentUserService     currentUser)
     {
-        _containerClient = containerClient;
-        _serverRepo      = serverRepo;
-        _historyRepo     = historyRepo;
-        _audit           = audit;
-        _currentUser     = currentUser;
+        _serverRepo  = serverRepo;
+        _queue       = queue;
+        _store       = store;
+        _currentUser = currentUser;
     }
 
-    public async Task<DockerRedeployResultDto> Handle(RedeployContainerCommand request, CancellationToken ct)
+    public async Task<Guid> Handle(RedeployContainerCommand request, CancellationToken ct)
     {
         var server = await _serverRepo.Query()
             .Where(s => s.Id == request.ServerId && s.IsActive)
@@ -38,31 +35,22 @@ public class RedeployContainerCommandHandler : IRequestHandler<RedeployContainer
             .FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException(nameof(Server), request.ServerId);
 
-        var result = await _containerClient.RedeployContainerAsync(
-            server.AgentUrl, request.ContainerName, request.ImageName, ct);
+        var job = new AgentJob(
+            JobId:            Guid.NewGuid(),
+            ServerId:         request.ServerId,
+            AgentUrl:         server.AgentUrl,
+            ServerName:       server.Name,
+            ContainerName:    request.ContainerName,
+            ImageName:        request.ImageName,
+            CreatedAt:        DateTime.UtcNow,
+            ExecutedBy:       _currentUser.Username ?? "unknown",
+            ExecutedByUserId: _currentUser.UserId);
 
-        var success = result.Status is "restarted" or "running";
-        await _historyRepo.AddAsync(new DeployHistory
-        {
-            ServerId    = request.ServerId,
-            FilePath    = $"container:{request.ContainerName}",
-            ImageName   = request.ImageName,
-            ExecutedBy  = _currentUser.Username ?? "unknown",
-            Success     = success,
-            ExitCode    = success ? 0 : 1,
-        }, ct);
+        if (!_queue.TryEnqueue(job))
+            throw new InvalidOperationException("Redeploy queue is full. Please try again later.");
 
-        await _audit.LogAsync(
-            action:     AuditActions.ContainerRedeploy,
-            category:   AuditCategories.Docker,
-            username:   _currentUser.Username ?? "unknown",
-            userId:     _currentUser.UserId,
-            serverId:   request.ServerId,
-            serverName: server.Name,
-            resource:   $"container:{request.ContainerName}",
-            metadata:   new { containerName = request.ContainerName, imageName = request.ImageName },
-            ct:         ct);
+        _store.Set(job.JobId, new JobResult("pending", null, null));
 
-        return result;
+        return job.JobId;
     }
 }

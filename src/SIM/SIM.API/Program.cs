@@ -15,6 +15,7 @@ using Microsoft.OpenApi.Models;
 using Serilog;
 using SIM.API.BackgroundJobs;
 using SIM.API.Hubs;
+using SIM.Application.Interfaces;
 using SIM.API.Logging;
 using SIM.API.MediatR;
 using SIM.API.Middleware;
@@ -133,8 +134,8 @@ builder.Services.AddRateLimiter(opts =>
 {
     opts.AddFixedWindowLimiter("login", cfg =>
     {
-        cfg.PermitLimit          = 5;
-        cfg.Window               = TimeSpan.FromMinutes(15);
+        cfg.PermitLimit          = 20;
+        cfg.Window               = TimeSpan.FromMinutes(1);
         cfg.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
         cfg.QueueLimit           = 0;
     });
@@ -161,6 +162,9 @@ builder.Services.AddSignalR();
 builder.Services.AddSingleton<TerminalProxyService>();
 builder.Services.AddHttpContextAccessor();
 
+builder.Services.AddSingleton<IRedeployJobQueue, RedeployJobQueue>();
+builder.Services.AddSingleton<IJobStore, JobStore>();
+builder.Services.AddHostedService<AgentWorker>();
 builder.Services.AddHostedService<MonitoringWorker>();
 
 builder.Services.AddControllers()
