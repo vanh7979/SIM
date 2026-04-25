@@ -1,0 +1,205 @@
+/* ─── Keyframes ─────────────────────────────────────────────────────────── */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; scale: 1; }
+  50%       { opacity: 0.45; scale: 0.75; }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Dot-grid background ────────────────────────────────────────────────── */
+.servers-bg-grid {
+  position: fixed; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle, var(--foreground) 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: 0.05;
+}
+
+/* ─── Server card ────────────────────────────────────────────────────────── */
+.server-card {
+  display: flex; flex-direction: column;
+  border-radius: 16px; overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  animation: fadeUp 0.3s ease both;
+  will-change: opacity, transform;
+}
+.server-card:hover {
+  border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.server-card.is-down { opacity: 0.65; }
+.server-card:nth-child(1) { animation-delay:   0ms; }
+.server-card:nth-child(2) { animation-delay:  60ms; }
+.server-card:nth-child(3) { animation-delay: 120ms; }
+.server-card:nth-child(4) { animation-delay: 180ms; }
+.server-card:nth-child(5) { animation-delay: 240ms; }
+.server-card:nth-child(6) { animation-delay: 300ms; }
+
+/* ─── Top accent line ────────────────────────────────────────────────────── */
+.card-accent { height: 2px; width: 100%; }
+.card-accent-up {
+  background: linear-gradient(90deg, transparent, #00ffb2 40%, #00ffb2 60%, transparent);
+}
+.card-accent-off {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+/* ─── Icon badge ─────────────────────────────────────────────────────────── */
+.server-icon-badge {
+  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 255, 178, 0.07);
+  border: 1px solid rgba(0, 255, 178, 0.14);
+  color: #00ffb2;
+}
+
+/* ─── Status pill ────────────────────────────────────────────────────────── */
+.status-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid;
+  font-size: 10px; font-family: ui-monospace, monospace;
+  font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase;
+  white-space: nowrap; flex-shrink: 0;
+}
+.status-pill-up      { background: rgba(52,211,153,0.1);  border-color: rgba(52,211,153,0.25);  color: #34d399; }
+.status-pill-down    { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.25); color: #f87171; }
+.status-pill-unknown { background: rgba(148,163,184,0.1); border-color: rgba(148,163,184,0.2);  color: #94a3b8; }
+
+.status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.status-dot-up      { background: #34d399; animation: pulse-dot 2s ease-in-out infinite; will-change: opacity, transform; }
+.status-dot-down    { background: #f87171; }
+.status-dot-unknown { background: #94a3b8; }
+
+/* ─── Role badge ─────────────────────────────────────────────────────────── */
+.role-badge {
+  font-size: 10px; font-family: ui-monospace, monospace;
+  padding: 2px 8px; border-radius: 6px;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: color-mix(in srgb, var(--foreground) 35%, transparent);
+}
+
+/* ─── Uptime label ───────────────────────────────────────────────────────── */
+.uptime-label {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 10px; font-family: ui-monospace, monospace;
+  color: color-mix(in srgb, var(--foreground) 25%, transparent);
+  margin-left: auto;
+}
+
+/* ─── Metric row ─────────────────────────────────────────────────────────── */
+.metric-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10px; font-family: ui-monospace, monospace;
+  text-transform: uppercase; letter-spacing: 0.18em;
+  color: color-mix(in srgb, var(--foreground) 30%, transparent);
+}
+.metric-value {
+  font-size: 12px; font-family: ui-monospace, monospace;
+  font-weight: 600; font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--foreground) 65%, transparent);
+}
+.metric-value.dim {
+  color: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+
+.metric-track {
+  height: 6px; border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.metric-fill {
+  height: 100%; border-radius: 999px;
+  transition: width 0.5s ease;
+  width: var(--fill-pct, 0%);
+}
+.metric-fill-cpu    { background: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.35); }
+.metric-fill-ram    { background: #a78bfa; box-shadow: 0 0 8px rgba(167, 139, 250, 0.35); }
+.metric-fill-disk   { background: #fb923c; box-shadow: 0 0 8px rgba(251, 146, 60, 0.35); }
+
+/* ─── Load avg ───────────────────────────────────────────────────────────── */
+.load-avg-text {
+  font-size: 10px; font-family: ui-monospace, monospace;
+  color: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+.load-avg-value {
+  color: color-mix(in srgb, var(--foreground) 45%, transparent);
+}
+
+/* ─── Card divider ───────────────────────────────────────────────────────── */
+.card-divider { border-top: 1px solid var(--border); }
+
+/* ─── Action buttons ─────────────────────────────────────────────────────── */
+.server-btn-primary {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 16px; border-radius: 12px;
+  font-size: 12px; font-weight: 600;
+  background: rgba(0, 255, 178, 0.09);
+  border: 1px solid rgba(0, 255, 178, 0.2);
+  color: #00ffb2; cursor: pointer;
+  transition: background 0.15s;
+}
+.server-btn-primary:hover { background: rgba(0, 255, 178, 0.16); }
+
+.server-btn-icon {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 14px; border-radius: 12px;
+  font-size: 12px; font-family: ui-monospace, monospace;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: color-mix(in srgb, var(--foreground) 40%, transparent);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.server-btn-icon:hover {
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background: var(--muted);
+}
+
+/* ─── Skeleton ───────────────────────────────────────────────────────────── */
+.server-skeleton {
+  border-radius: 16px; overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.skeleton-block {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  border-radius: 6px;
+}
+.skeleton-circle {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  border-radius: 12px; width: 40px; height: 40px; flex-shrink: 0;
+}
+.skeleton-bar {
+  height: 6px; border-radius: 999px;
+  background: var(--muted);
+}
+
+/* ─── Stat counter ───────────────────────────────────────────────────────── */
+.stat-counter-label {
+  font-size: 10px; font-family: ui-monospace, monospace;
+  text-transform: uppercase; letter-spacing: 0.2em;
+  color: color-mix(in srgb, var(--foreground) 28%, transparent);
+  margin-top: 4px;
+}
+.stat-divider {
+  width: 1px; height: 32px;
+  background: var(--border);
+}
+
+/* ─── Page header ────────────────────────────────────────────────────────── */
+.page-eyebrow {
+  font-size: 11px; font-family: ui-monospace, monospace;
+  text-transform: uppercase; letter-spacing: 0.25em;
+  color: rgba(0, 255, 178, 0.6);
+  margin-bottom: 12px;
+}
+.page-footer-note {
+  font-size: 10px; font-family: ui-monospace, monospace;
+  text-align: right; margin-top: 32px;
+  color: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
