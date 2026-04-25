@@ -6,7 +6,7 @@ namespace SIM.Application.UseCases.Notifications.Commands.SendTestNotification;
 public class SendTestNotificationCommandHandler : IRequestHandler<SendTestNotificationCommand>
 {
     private const string TestSubject = "[SIM] Test Notification";
-    private const string TestMessage = "This is a test notification from the Server Infrastructure Monitor. If you received this, your alert configuration is working correctly.";
+    private const string TestMessage = "This is a test notification from the Server Infrastructure Monitoring and Management System. If you received this, your alert configuration is working correctly.";
 
     private readonly IAlertNotifier    _emailNotifier;
     private readonly ITelegramNotifier _telegramNotifier;

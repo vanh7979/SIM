@@ -84,7 +84,7 @@ export default function LoginPage() {
               Sign in to SIM
             </h1>
             <p className="text-white/30 text-sm mt-1.5 font-mono tracking-widest uppercase">
-              Server Infrastructure Monitoring
+              Server Infrastructure Monitoring and Management System
             </p>
           </div>
 
