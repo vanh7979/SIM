@@ -370,7 +370,10 @@ export default function SettingsPage() {
                     <p className="text-sm font-mono font-semibold text-foreground/85">
                       {user?.fullName || user?.username || "—"}
                     </p>
-                    <span className="text-xs font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-sidebar-primary/10 border border-sidebar-primary/20 text-sidebar-primary">
+                    {user?.email && (
+                      <p className="text-xs font-mono text-foreground/40 mt-0.5">{user.email}</p>
+                    )}
+                    <span className="text-xs font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-sidebar-primary/10 border border-sidebar-primary/20 text-sidebar-primary mt-1 inline-block">
                       {user?.role ?? "User"}
                     </span>
                   </div>
