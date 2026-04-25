@@ -23,13 +23,8 @@ public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand, bool>
         if (request.TargetUserId == request.CurrentAdminId)
             throw new InvalidOperationException("You cannot delete your own account.");
 
-        // GetWithAssignmentsAsync encapsulates EF Include in Infrastructure — Application stays clean
         var user = await _userRepo.GetWithAssignmentsAsync(request.TargetUserId, ct)
             ?? throw new NotFoundException(nameof(User), request.TargetUserId);
-
-        if (user.Assignments.Any())
-            throw new InvalidOperationException(
-                "User has active server assignments. Remove all assignments before deleting.");
 
         _writeRepo.Remove(user);
         return true;

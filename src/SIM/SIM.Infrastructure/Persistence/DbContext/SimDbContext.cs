@@ -45,7 +45,8 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
         modelBuilder.Entity<ServerAssignment>()
             .HasOne(sa => sa.User)
             .WithMany(u => u.Assignments)
-            .HasForeignKey(sa => sa.UserId);
+            .HasForeignKey(sa => sa.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<UserServerPermission>()
             .HasOne(p => p.Server)
