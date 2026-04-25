@@ -1,7 +1,7 @@
 name: Build Agent
 on:
   push:
-    branches: [main]
+    branches: [dev]
     paths: [agent/**]
 
 jobs:
