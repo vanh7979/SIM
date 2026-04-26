@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { serversApi, type ServerDto } from '@/api/servers';
+import type { Server as ServerStatus } from '@/types';
 import ServerFormModal from '@/components/server/ServerFormModal';
 import { useAuthStore, selectRole } from '@/store/authStore';
 import '@/styles/servers.css';
@@ -122,21 +123,33 @@ function DeleteConfirmDialog({
 
 function ServerCard({
   server,
+  liveStatus,
   onEdit,
   onDelete,
   isAdmin,
 }: {
   server: ServerDto;
+  liveStatus: 'UP' | 'DOWN' | 'UNKNOWN' | null;
   onEdit: () => void;
   onDelete: () => void;
   isAdmin: boolean;
 }) {
   const navigate = useNavigate();
-  const isActive = server.isActive;
+
+  let badge: { label: string; className: string; dotClass: string; cardDown: boolean };
+  if (!server.isActive) {
+    badge = { label: 'Disabled', className: 'status-pill-disabled', dotClass: 'status-dot-disabled', cardDown: true };
+  } else if (liveStatus === 'UP') {
+    badge = { label: 'Active', className: 'status-pill-up', dotClass: 'status-dot-up', cardDown: false };
+  } else if (liveStatus === 'DOWN') {
+    badge = { label: 'Inactive', className: 'status-pill-down', dotClass: 'status-dot-down', cardDown: true };
+  } else {
+    badge = { label: 'Active', className: 'status-pill-up', dotClass: 'status-dot-up', cardDown: false };
+  }
 
   return (
-    <div className={`server-card${!isActive ? ' is-down' : ''}`}>
-      <div className={`card-accent ${isActive ? 'card-accent-up' : 'card-accent-off'}`} />
+    <div className={`server-card${badge.cardDown ? ' is-down' : ''}`}>
+      <div className={`card-accent ${badge.cardDown ? 'card-accent-off' : 'card-accent-up'}`} />
 
       <div className="flex flex-col gap-5 p-6">
 
@@ -156,18 +169,10 @@ function ServerCard({
             </div>
           </div>
 
-          {/* Active / Inactive pill */}
-          <span
-            className={`status-pill shrink-0 ${
-              isActive ? 'status-pill-up' : 'status-pill-down'
-            }`}
-          >
-            <span
-              className={`status-dot ${
-                isActive ? 'status-dot-up' : 'status-dot-down'
-              }`}
-            />
-            {isActive ? 'Active' : 'Inactive'}
+          {/* Active / Inactive / Disabled pill */}
+          <span className={`status-pill shrink-0 ${badge.className}`}>
+            <span className={`status-dot ${badge.dotClass}`} />
+            {badge.label}
           </span>
         </div>
 
@@ -300,6 +305,7 @@ export default function ServersPage() {
   const isAdmin = role === 'Admin';
 
   const [servers, setServers] = useState<ServerDto[]>([]);
+  const [statusMap, setStatusMap] = useState<Record<string, 'UP' | 'DOWN' | 'UNKNOWN'>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -314,8 +320,14 @@ export default function ServersPage() {
     if (!silent) setLoading(true);
     else setRefreshing(true);
     try {
-      const data = await serversApi.getServers();
+      const [data, statuses] = await Promise.all([
+        serversApi.getServers(),
+        serversApi.getStatus().catch(() => [] as ServerStatus[]),
+      ]);
       setServers(data);
+      const map: Record<string, 'UP' | 'DOWN' | 'UNKNOWN'> = {};
+      for (const s of statuses) map[s.id] = s.status;
+      setStatusMap(map);
     } catch (err: any) {
       showToast('error', err?.message ?? 'Failed to load servers.');
     } finally {
@@ -346,8 +358,9 @@ export default function ServersPage() {
     fetchServers(true);
   }
 
-  const activeCount   = servers.filter((s) => s.isActive).length;
-  const inactiveCount = servers.filter((s) => !s.isActive).length;
+  const activeCount   = servers.filter((s) => s.isActive && statusMap[s.id] === 'UP').length;
+  const inactiveCount = servers.filter((s) => s.isActive && statusMap[s.id] === 'DOWN').length;
+  const disabledCount = servers.filter((s) => !s.isActive).length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -460,6 +473,7 @@ export default function ServersPage() {
               <ServerCard
                 key={srv.id}
                 server={srv}
+                liveStatus={statusMap[srv.id] ?? null}
                 isAdmin={isAdmin}
                 onEdit={() => setModal({ open: true, mode: 'edit', server: srv })}
                 onDelete={() => setDeleteTarget(srv)}
