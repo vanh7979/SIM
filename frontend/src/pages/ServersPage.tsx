@@ -360,7 +360,6 @@ export default function ServersPage() {
 
   const activeCount   = servers.filter((s) => s.isActive && statusMap[s.id] === 'UP').length;
   const inactiveCount = servers.filter((s) => s.isActive && statusMap[s.id] === 'DOWN').length;
-  const disabledCount = servers.filter((s) => !s.isActive).length;
 
   return (
     <div className="min-h-screen bg-background">
