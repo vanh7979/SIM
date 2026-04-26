@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { servicesApi } from "@/api/services";
+import { toast } from "@/store/toastStore";
 import ServiceTable from "./ServiceTable";
 import ServiceLogDrawer from "./ServiceLogDrawer";
 import ConfirmModal from "@/components/ui/ConfirmModal";
@@ -38,6 +39,12 @@ export default function ServicesTab({ serverId }: Props) {
       servicesApi[action](serverId, name),
     onMutate: ({ name, action }) =>
       setPendingMap((m) => ({ ...m, [name]: action })),
+    onSuccess: (_d, { name, action }) => {
+      toast.success(`Service ${name} ${action} successful`);
+    },
+    onError: (_e, { name, action }) => {
+      toast.error(`Service ${name} ${action} failed`);
+    },
     onSettled: (_d, _e, { name }) => {
       setPendingMap((m) => ({ ...m, [name]: null }));
       qc.invalidateQueries({ queryKey: ["services", serverId] });

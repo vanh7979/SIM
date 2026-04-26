@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/api/axiosInstance';
+import { toast } from '@/store/toastStore';
 import type { ContainerDto, ApiMessageResponse, ContainerActionParams, ContainerLogsParams, ContainerInspect, ContainerStats, RedeployJobAccepted, JobResponse } from '@/types/api.types';
 
 const CONTAINERS_KEY = (serverId: string) => ['containers', serverId];
@@ -75,8 +76,31 @@ function useContainerAction(action: 'start' | 'stop' | 'restart') {
       return { prev, serverId };
     },
 
-    onError: (_err, _vars, ctx) => {
+    onError: (err: any, vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(CONTAINERS_KEY(ctx.serverId), ctx.prev);
+      if (action === 'restart' && (!err?.response || err?.response?.status >= 500)) {
+        toast.info(`Container is restarting…`);
+        const poll = setInterval(async () => {
+          try {
+            const list = await axiosInstance
+              .get<ContainerDto[]>('/containers', { params: { serverId: vars.serverId } })
+              .then(r => r.data);
+            const target = list.find(ct => ct.id === vars.containerId);
+            if (target?.status === 'running') {
+              clearInterval(poll);
+              toast.success(`Container restart successful`);
+              qc.invalidateQueries({ queryKey: CONTAINERS_KEY(vars.serverId) });
+            }
+          } catch { /* agent still restarting */ }
+        }, 3000);
+        setTimeout(() => clearInterval(poll), 30000);
+      } else {
+        toast.error(`Container ${action} failed`);
+      }
+    },
+
+    onSuccess: () => {
+      toast.success(`Container ${action} successful`);
     },
 
     onSettled: (_data, _err, { serverId }) => {

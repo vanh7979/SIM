@@ -415,8 +415,10 @@ def is_service_active(service_name: str, processes: list[dict]) -> bool:
         "sim-agent":      "uvicorn",
         "nginx":          "nginx",
         "apache":         r"apache|httpd",
-    }.get(svc, svc)
-    return any(re.search(keyword, p["command"].lower()) for p in processes)
+    }
+    if svc not in keyword and "actions.runner" in svc:
+        keyword[svc] = "runner.listener"
+    return any(re.search(keyword.get(svc, svc), p["command"].lower()) for p in processes)
 
 
 def get_service_restart_count(service_name: str) -> int:
