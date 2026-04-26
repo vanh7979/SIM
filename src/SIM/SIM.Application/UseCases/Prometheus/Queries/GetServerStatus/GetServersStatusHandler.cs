@@ -11,11 +11,13 @@ public class GetServersStatusHandler : IRequestHandler<GetServersStatusQuery, Li
 {
     private readonly IReadRepository<Server> _serverRepo;
     private readonly PrometheusService _prometheus;
+    private readonly IProcessAgentClient _agentClient;
 
-    public GetServersStatusHandler(IReadRepository<Server> serverRepo, PrometheusService prometheus)
+    public GetServersStatusHandler(IReadRepository<Server> serverRepo, PrometheusService prometheus, IProcessAgentClient agentClient)
     {
         _serverRepo = serverRepo;
         _prometheus = prometheus;
+        _agentClient = agentClient;
     }
 
     public async Task<List<GetServersStatusResponse>> Handle(
@@ -32,6 +34,7 @@ public class GetServersStatusHandler : IRequestHandler<GetServersStatusQuery, Li
                 IpAddress   = s.IpAddress,
                 Role        = s.Role,
                 JobName     = s.JobName,
+                AgentUrl    = s.AgentUrl,
                 Assignments = s.Assignments.Select((ServerAssignment a) => new ServerAssignmentDto
                 {
                     UserId   = a.UserId,
@@ -42,16 +45,16 @@ public class GetServersStatusHandler : IRequestHandler<GetServersStatusQuery, Li
 
         var tasks = servers.Select(async server =>
         {
-            if (string.IsNullOrWhiteSpace(server.JobName))
+            if (string.IsNullOrWhiteSpace(server.AgentUrl))
             {
                 server.Status = "UNKNOWN";
                 return;
             }
 
-            var isUp = await _prometheus.IsServerUpAsync(server.JobName);
+            var isUp = await _agentClient.TestConnectionAsync(server.AgentUrl, ct);
             server.Status = isUp ? "UP" : "DOWN";
 
-            if (isUp)
+            if (isUp && !string.IsNullOrWhiteSpace(server.JobName))
             {
                 var cpuTask = _prometheus.GetCpuUsageAsync(server.JobName);
                 var memTask = _prometheus.GetMemoryUsageAsync(server.JobName);

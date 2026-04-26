@@ -12,6 +12,7 @@ public class GetServersStatusResponse
     public ServerMetrics Metrics { get; set; } = new();
     public List<ServerAssignmentDto> Assignments { get; init; } = [];
     internal string JobName { get; init; } = null!;
+    internal string AgentUrl { get; init; } = null!;
 }
 
 public class ServerMetrics
