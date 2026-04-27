@@ -1,0 +1,99 @@
+services:
+  sim-db:
+    image: postgres:15-alpine
+    container_name: sim_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - sim_db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - sim-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sim-api:
+    image: anhpv79/sim:latest
+    container_name: sim-api
+    restart: always
+    depends_on:
+      sim-db:
+        condition: service_healthy
+      sim-alloy:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - ConnectionStrings__Sim=Host=sim-db;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
+      - Smtp__Host=smtp-relay.brevo.com
+      - Smtp__Port=587
+      - Smtp__EnableSsl=true
+      - Smtp__Username=${SMTP_USER}
+      - Smtp__From=${SMTP_FROM}
+      - Smtp__To=${SMTP_TO}
+      - Smtp__AppPassword=${SMTP_PASS}
+      - Prometheus__BaseUrl=${PROMETHEUS_URL}
+      - Agent__ApiKey=${AGENT_API_KEY}
+      - ASPNETCORE_URLS=http://+:8080
+      - ASPNETCORE_ENVIRONMENT=Development
+      - OtlpEndpoint=http://sim-alloy:4317
+      - TZ=Asia/Ho_Chi_Minh
+    ports:
+      - "8081:8080"
+    networks:
+      - sim-network
+
+  sim-loki:
+    container_name: sim_loki
+    image: grafana/loki:3.2.0
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    networks:
+      - sim-network
+
+  sim-alloy:
+    container_name: sim_alloy
+    image: grafana/alloy:v1.6.0
+    restart: unless-stopped
+    ports:
+      - "4317:4317"
+    command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.alloy
+    volumes:
+      - ./alloy-config.alloy:/etc/alloy/config.alloy:ro
+    networks:
+      - sim-network
+    depends_on:
+      - sim-loki
+
+  sim-frontend:
+    image: anhpv79/sim-frontend:latest
+    container_name: sim-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    networks:
+      - sim-network
+
+networks:
+  sim-network:
+    driver: bridge
+
+volumes:
+  sim_db_data:
+  loki_data:

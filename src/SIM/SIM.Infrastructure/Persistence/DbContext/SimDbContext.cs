@@ -63,46 +63,7 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
         modelBuilder.Entity<UserServerPermission>()
             .HasIndex(p => new { p.UserId, p.ServerId })
             .IsUnique();
-        
-        modelBuilder.Entity<Server>().HasData(
-            new Server
-            {
-                Id = Guid.Parse("00000000-0000-0000-0000-000000000225"),
-                Name = "Server-225",
-                IpAddress = "101.96.66.225",
-                InternalIp = "101.96.66.225",
-                Role = "MONITORING",
-                JobName = "node_225",
-                AgentPort = 9200,
-                AgentUrl = "http://101.96.66.225:9200",
-                IsActive = true
-            },
-            new Server
-            {
-                Id = Guid.Parse("00000000-0000-0000-0000-000000000223"),
-                Name = "Server-223",
-                IpAddress = "101.96.66.223",
-                InternalIp = "101.96.66.223",
-                Role = "WEB",
-                JobName = "node_223",
-                AgentPort = 9200,
-                AgentUrl = "http://101.96.66.223:9200",
-                IsActive = true
-            },
-            new Server
-            {
-                Id = Guid.Parse("00000000-0000-0000-0000-000000000224"),
-                Name = "Server-224",
-                IpAddress = "101.96.66.224",
-                InternalIp = "101.96.66.224",
-                Role = "WEB",
-                JobName = "node_224",
-                AgentPort = 9200,
-                AgentUrl = "http://101.96.66.224:9200",
-                IsActive = true
-            }
-        );
-        
+
         modelBuilder.Entity<User>()
             .Property(u => u.CreatedAt)
             .HasDefaultValueSql("NOW()");

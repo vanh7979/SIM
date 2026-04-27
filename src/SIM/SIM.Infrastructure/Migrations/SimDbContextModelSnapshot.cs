@@ -221,44 +221,6 @@ namespace SIM.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Servers");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000225"),
-                            AgentPort = 9200,
-                            AgentUrl = "http://101.96.66.225:9200",
-                            InternalIp = "101.96.66.225",
-                            IpAddress = "101.96.66.225",
-                            IsActive = true,
-                            JobName = "node_225",
-                            Name = "Server-225",
-                            Role = "MONITORING"
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000223"),
-                            AgentPort = 9200,
-                            AgentUrl = "http://101.96.66.223:9200",
-                            InternalIp = "101.96.66.223",
-                            IpAddress = "101.96.66.223",
-                            IsActive = true,
-                            JobName = "node_223",
-                            Name = "Server-223",
-                            Role = "WEB"
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000224"),
-                            AgentPort = 9200,
-                            AgentUrl = "http://101.96.66.224:9200",
-                            InternalIp = "101.96.66.224",
-                            IpAddress = "101.96.66.224",
-                            IsActive = true,
-                            JobName = "node_224",
-                            Name = "Server-224",
-                            Role = "WEB"
-                        });
                 });
 
             modelBuilder.Entity("SIM.Domain.Entities.ServerAssignment", b =>

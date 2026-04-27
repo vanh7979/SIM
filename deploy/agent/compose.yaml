@@ -1,0 +1,37 @@
+services:
+  sim-management-agent:
+    image: anhpv79/sim-agent:latest
+    container_name: sim-agent
+    restart: unless-stopped
+    pid: host
+    network_mode: host
+    privileged: true
+    environment:
+      - AGENT_API_KEY=${AGENT_API_KEY}
+      - AGENT_CONTAINER_NAME=sim-agent
+    volumes:
+      - ./agent.config.json:/app/config.json:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt:/opt
+      - /etc:/etc
+      - /var/log:/var/log
+      - /home:/home
+      - /root:/root
+      - /run/systemd:/run/systemd
+      - /run/dbus:/run/dbus
+      - /usr/bin/systemctl:/usr/bin/systemctl
+      - /usr/bin/journalctl:/usr/bin/journalctl
+
+  watchtower:
+    image: containrrr/watchtower
+    container_name: watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_POLL_INTERVAL=120
+      - WATCHTOWER_CLEANUP=true
+      - REPO_USER=${DOCKER_USER}
+      - REPO_PASS=${DOCKER_PASS}
+      - DOCKER_API_VERSION=1.44
+    command: --include-stopped --include-restarting sim-agent

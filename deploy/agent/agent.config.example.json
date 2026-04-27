@@ -1,0 +1,17 @@
+{
+  "node": {
+    "name": "server-name",
+    "role": "worker"
+  },
+  "features": {
+    "services": {
+      "enabled": true,
+      "watch": [
+        "ssh",
+        "docker",
+        "nginx",
+        "cron"
+      ]
+    }
+  }
+}
