@@ -40,37 +40,44 @@ A full-stack platform for monitoring and managing Linux server infrastructure. M
 ## Architecture
 
 ```
-                         ┌──────────────────────┐
-                         │       Browser         │
-                         │  React 19 + Vite SPA  │
-                         └──────────┬───────────┘
-                                    │ REST / SignalR
-                ┌───────────────────▼────────────────────┐
-                │          Central Server                 │
-                │  ┌─────────────────────────────────┐   │
-                │  │  SIM API (.NET 9)               │   │
-                │  │  MediatR · JWT · EF Core        │   │
-                │  └──────┬──────────────┬───────────┘   │
-                │         │              │               │
-                │  ┌──────▼──────┐ ┌─────▼───────────┐  │
-                │  │ PostgreSQL  │ │  Alloy → Loki   │  │
-                │  │    :5432    │ │  :4317   :3100   │  │
-                │  └─────────────┘ └─────────────────┘  │
-                │  ┌─────────────────────────────────┐   │
-                │  │  Frontend (nginx :3000)          │   │
-                │  └─────────────────────────────────┘   │
-                └───────────────────┬────────────────────┘
-                                    │ HTTP + API Key
-                 ┌──────────────────┼──────────────────┐
-                 │                  │                   │
-          ┌──────▼──────┐   ┌──────▼──────┐   ┌───────▼─────┐
-          │  Node A      │   │  Node B      │   │  Node C      │
-          │  Agent :9200 │   │  Agent :9200 │   │  Agent :9200 │
-          │  + Watchtower│   │  + Watchtower│   │  + Watchtower│
-          └─────────────┘   └─────────────┘   └──────────────┘
+                          ┌──────────────────────┐
+                          │       Browser         │
+                          │  React 19 + Vite SPA  │
+                          └──────────┬───────────┘
+                                     │ REST / SignalR
+                ┌────────────────────▼─────────────────────┐
+                │            Central Server                 │
+                │                                           │
+                │  ┌──────────────────────────────────┐    │
+                │  │  SIM API (.NET 9)    :8081       │    │
+                │  │  MediatR · JWT · EF Core         │    │
+                │  └──────┬───────────────┬───────────┘    │
+                │         │               │                │
+                │  ┌──────▼───────┐ ┌─────▼────────────┐  │
+                │  │ PostgreSQL   │ │  Alloy → Loki    │  │
+                │  │   :5432      │ │  :4317    :3100   │  │
+                │  └──────────────┘ └──────────────────┘  │
+                │  ┌──────────────┐ ┌──────────────────┐  │
+                │  │ Prometheus   │ │  Grafana         │  │
+                │  │   :9090      │ │   :3001          │  │
+                │  └──────────────┘ └──────────────────┘  │
+                │  ┌──────────────────────────────────┐    │
+                │  │  Frontend (nginx)    :3000       │    │
+                │  └──────────────────────────────────┘    │
+                └────────────────────┬─────────────────────┘
+                                     │ HTTP + API Key
+                  ┌──────────────────┼──────────────────┐
+                  │                  │                   │
+           ┌──────▼──────┐   ┌──────▼──────┐   ┌───────▼─────┐
+           │  Node A      │   │  Node B      │   │  Node C      │
+           │  Agent :9200 │   │  Agent :9200 │   │  Agent :9200 │
+           │  node_export │   │  node_export │   │  node_export │
+           │  + Watchtower│   │  + Watchtower│   │  + Watchtower│
+           └─────────────┘   └─────────────┘   └──────────────┘
 ```
 
-Each managed node runs a lightweight **Agent** (Python FastAPI) that exposes Docker, process, service, file, and terminal operations behind an API-key-secured endpoint. **Watchtower** auto-updates the agent container when a new image is pushed.
+- **Central server** runs the SIM API, PostgreSQL, Frontend, Loki/Alloy (Docker), and Prometheus + Grafana (systemd).
+- **Each managed node** runs a lightweight Agent (Python FastAPI) behind an API-key-secured endpoint, plus `node_exporter` for Prometheus scraping and Watchtower for auto-updates.
 
 ## Tech Stack
 
@@ -80,6 +87,7 @@ Each managed node runs a lightweight **Agent** (Python FastAPI) that exposes Doc
 | Frontend | React 19, TypeScript 5.9, Vite 8, TailwindCSS 4, Zustand, React Query |
 | Agent | Python 3.11, FastAPI, Docker SDK, psutil, WebSockets |
 | Database | PostgreSQL 15 |
+| Monitoring | Prometheus + node_exporter, Grafana |
 | Logging | Grafana Loki 3.2 + Alloy 1.6 (OpenTelemetry) |
 | CI/CD | GitHub Actions → Docker Hub → SSH deploy |
 
@@ -92,6 +100,8 @@ Each managed node runs a lightweight **Agent** (Python FastAPI) that exposes Doc
 - A **central server** (Linux) with Docker & Docker Compose installed
 - One or more **managed nodes** (Linux) with Docker installed
 - SSH access to all servers
+- Prometheus & Grafana (installed on central server, see below)
+- `node_exporter` on each managed node (for Prometheus scraping)
 
 ### Step 1 — Central Server
 
@@ -99,10 +109,9 @@ SSH into your central server and set up the SIM stack:
 
 ```bash
 mkdir -p ~/sim-stack && cd ~/sim-stack
-
-# Copy deploy files from the repo (or clone the repo)
-# You need: compose.yaml, .env, loki-config.yaml, alloy-config.alloy
 ```
+
+Copy the deploy files from `deploy/central/` in the repo: `compose.yaml`, `loki-config.yaml`, `alloy-config.alloy`.
 
 Create the `.env` file (see `deploy/central/.env.example` for reference):
 
@@ -127,7 +136,7 @@ SMTP_FROM=sim-alerts@example.com
 AGENT_API_KEY=<your-agent-api-key>
 
 # Prometheus (optional — for metrics)
-PROMETHEUS_URL=http://<prometheus-host>:9090
+PROMETHEUS_URL=http://<central-server-internal-ip>:9090
 ```
 
 Start all services:
@@ -138,15 +147,58 @@ docker compose up -d
 
 This starts: PostgreSQL, SIM API (:8081), Frontend (:3000), Loki (:3100), and Alloy (:4317).
 
+#### Install Prometheus & Grafana (systemd)
+
+Prometheus and Grafana run as native systemd services on the central server (not in Docker):
+
+```bash
+sudo apt install prometheus
+sudo systemctl enable --now prometheus
+
+sudo apt install -y apt-transport-https software-properties-common
+sudo wget -q -O /usr/share/keyrings/grafana.key https://apt.grafana.com/gpg.key
+echo "deb [signed-by=/usr/share/keyrings/grafana.key] https://apt.grafana.com stable main" | sudo tee /etc/apt/sources.list.d/grafana.list
+sudo apt update && sudo apt install grafana
+sudo systemctl enable --now grafana-server
+```
+
+Add scrape targets in `/etc/prometheus/prometheus.yml`:
+
+```yaml
+scrape_configs:
+  - job_name: 'node_225'
+    static_configs:
+      - targets: ['<node-internal-ip>:9100']
+  - job_name: 'node_223'
+    static_configs:
+      - targets: ['<node-internal-ip>:9100']
+```
+
+Then reload: `sudo systemctl reload prometheus`
+
+> All communication between central server and managed nodes uses **internal/private IPs**. Ensure nodes are on the same network or connected via VPN.
+
 ### Step 2 — Each Managed Node
 
 SSH into each server you want to monitor:
 
 ```bash
-mkdir -p ~/sim-agent && cd ~/sim-agent
-
-# Copy deploy files: compose.yaml, .env, agent.config.json
+sudo apt install prometheus-node-exporter
+sudo systemctl enable --now prometheus-node-exporter  # :9100
 ```
+
+Verify connectivity from the central server before proceeding:
+
+```bash
+telnet <node-internal-ip> 9100   # node_exporter
+telnet <node-internal-ip> 9200   # agent (after starting below)
+```
+
+```bash
+mkdir -p ~/sim-agent && cd ~/sim-agent
+```
+
+Copy the deploy files from `deploy/agent/` in the repo: `compose.yaml`, `agent.config.example.json`.
 
 Create `.env`:
 
@@ -183,10 +235,10 @@ This starts the **SIM Agent** (:9200) and **Watchtower** (auto-updates the agent
 
 ### Step 3 — Register the Node in SIM
 
-1. Open the SIM frontend at `http://<central-server-ip>:3000`
+1. Open the SIM frontend at `http://<central-server-internal-ip>:3000`
 2. Log in with the default admin account
 3. Go to **Admin → Servers → Add Server**
-4. Enter the node's IP and agent URL (`http://<node-ip>:9200`)
+4. Enter the node's internal IP and agent URL (`http://<node-internal-ip>:9200`)
 
 ---
 
@@ -202,7 +254,6 @@ This starts the **SIM Agent** (:9200) and **Watchtower** (auto-updates the agent
 ### 1. Start local infrastructure
 
 ```bash
-# Start PostgreSQL, Loki, Alloy, MailHog
 docker compose -f deploy/compose.yaml up -d
 ```
 
@@ -210,11 +261,7 @@ docker compose -f deploy/compose.yaml up -d
 
 ```bash
 cd src/SIM/SIM.API
-
-# Apply database migrations
 dotnet ef database update
-
-# Run the API (http://localhost:5000)
 dotnet run
 ```
 
@@ -222,9 +269,9 @@ dotnet run
 
 ```bash
 cd frontend
-cp .env.example .env    # VITE_API_BASE_URL=http://localhost:5000
+cp .env.example .env
 npm install
-npm run dev             # http://localhost:5173
+npm run dev
 ```
 
 ### 4. Agent (optional, for local testing)
