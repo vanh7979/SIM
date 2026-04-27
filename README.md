@@ -1,4 +1,4 @@
-# SIM — Server Infrastructure Monitoring
+# SIM — Server Infrastructure Monitoring and Management System
 
 A full-stack platform for monitoring and managing Linux server infrastructure. Manage Docker containers, system services, processes, and files across multiple nodes from a single dashboard — with real-time metrics, alerts, and a built-in web terminal.
 
