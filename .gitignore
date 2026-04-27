@@ -62,6 +62,7 @@ dlldata.c
 
 # Benchmark Results
 BenchmarkDotNet.Artifacts/
+benchmarks/
 
 # .NET
 project.lock.json
