@@ -332,4 +332,4 @@ The database is seeded with a default admin account:
 
 Copyright (c) 2026 Pham Tran Viet Anh. All rights reserved.
 
-This project is part of a graduation thesis at [your university]. Unauthorized reproduction or distribution is prohibited.
+This project is part of a graduation thesis at National Economics University. Unauthorized reproduction or distribution is prohibited.
