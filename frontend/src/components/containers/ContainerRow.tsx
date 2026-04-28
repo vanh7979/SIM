@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import {
   useContainerInspect, useContainerStats,
-  useRedeployContainer, useDeleteContainer, useKillContainer,
+  useRedeployContainer, useDeleteContainer,
 } from '@/hooks/useContainers';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import { toast } from '@/store/toastStore';
