@@ -148,6 +148,11 @@ public class DockerComposeHub : Hub
                     var errMsg = msg.Message ?? "Unknown agent error";
                     await Clients.Caller.SendAsync("ReceiveComposeError", errMsg);
                     return;
+
+                case "self_deploy":
+                    var selfMsg = msg.Message ?? "Switched to safe redeploy mode.";
+                    await Clients.Caller.SendAsync("ReceiveComposeSelfDeploy", selfMsg);
+                    return;
             }
         }
     }

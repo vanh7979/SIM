@@ -136,6 +136,14 @@ public class AgentClient :
         return await response.Content.ReadFromJsonAsync<List<ContainerDto>>(SnakeCase, ct) ?? new();
     }
 
+    public async Task<List<ContainerDto>> GetContainersWithStatsAsync(string agentUrl, CancellationToken ct)
+    {
+        var response = await _http.GetAsync(
+            $"{agentUrl}/api/internal/docker/containers/stats/all", ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<List<ContainerDto>>(SnakeCase, ct) ?? new();
+    }
+
     public async Task<string> GetContainerLogsAsync(string agentUrl, string containerId, int tail, CancellationToken ct)
     {
         return await _http.GetStringAsync(

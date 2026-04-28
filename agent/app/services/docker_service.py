@@ -73,8 +73,47 @@ class DockerService:
                         "name": c.name,
                         "status": c.status,
                         "image": image_name,
+                        "cpu_percent": None,
+                        "memory_percent": None,
+                        "memory_used_mb": None,
+                        "memory_limit_mb": None,
                     }
                 )
+            return result
+        except DockerException as e:
+            raise HTTPException(status_code=500, detail=f"Failed to list containers: {e}")
+
+    def get_containers_with_stats(self) -> list[dict]:
+        """Return all containers with their stats in one call."""
+        try:
+            containers = self.client.containers.list(all=True)
+            result = []
+            for c in containers:
+                try:
+                    image_name = c.image.tags[0] if c.image.tags else "unknown"
+                except Exception:
+                    image_name = "unknown"
+                container_info = {
+                    "id": c.short_id,
+                    "name": c.name,
+                    "status": c.status,
+                    "image": image_name,
+                    "cpu_percent": None,
+                    "memory_percent": None,
+                    "memory_used_mb": None,
+                    "memory_limit_mb": None,
+                }
+                # Get stats inline
+                try:
+                    stats = c.stats(stream=False)
+                    container_info["cpu_percent"] = round(self._calc_cpu_percent(stats), 2)
+                    mem = self._calc_mem(stats)
+                    container_info["memory_percent"] = round(mem["percent"], 2)
+                    container_info["memory_used_mb"] = round(mem["usage_mb"], 2)
+                    container_info["memory_limit_mb"] = round(mem["limit_mb"], 2)
+                except Exception:
+                    pass  # Stats unavailable for this container
+                result.append(container_info)
             return result
         except DockerException as e:
             raise HTTPException(status_code=500, detail=f"Failed to list containers: {e}")
@@ -443,6 +482,25 @@ class DockerService:
         if not target_file.is_file():
             yield {"type": "error", "message": f"Compose file not found: {target_file}"}
             return
+
+        if SELF_CONTAINER_NAME:
+            try:
+                cfg = subprocess.run(
+                    ["docker", "compose", "-f", target_file.name, "config"],
+                    cwd=str(target_file.parent),
+                    capture_output=True, text=True, timeout=30,
+                )
+                if cfg.returncode == 0 and f"container_name: {SELF_CONTAINER_NAME}" in cfg.stdout:
+                    result = self.run_compose(str(target_file))
+                    yield {
+                        "type": "self_deploy",
+                        "message": f"This compose file contains the agent's own container ({SELF_CONTAINER_NAME}). "
+                                   f"Switched to safe redeploy mode. The agent will restart shortly.",
+                        "command": result.get("command_executed", ""),
+                    }
+                    return
+            except Exception as e:
+                logger.warning("Self-container check failed, proceeding normally: %s", e)
 
         cmd = ["docker", "compose", "-f", str(target_file), action, *flags]
         process = await asyncio.create_subprocess_exec(

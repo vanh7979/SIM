@@ -291,6 +291,15 @@ function ComposeMonacoEditor({ path, content, isDirty, serverId, onChange, onSav
       conn.stop();
     });
 
+    conn.on(ComposeHubEvents.ReceiveComposeSelfDeploy, (message: string) => {
+      isDone = true;
+      setRunning(null);
+      setOutputLines(prev => [...prev, message]);
+      setExitCode(0);
+      toast.info(message);
+      conn.stop();
+    });
+
     conn.onclose(() => {
       connRef.current = null;
       if (!isDone) {

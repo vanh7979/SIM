@@ -15,8 +15,11 @@ export interface ContainerDto {
   id: string;
   name: string;
   status: string;
-  state: string;
   image?: string;
+  cpuPercent?: number;
+  memoryPercent?: number;
+  memoryUsedMb?: number;
+  memoryLimitMb?: number;
 }
 
 export interface ContainerInspect {

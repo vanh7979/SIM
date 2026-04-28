@@ -32,6 +32,21 @@ const STATUS_CFG: Record<string, { bg: string; border: string; text: string; dot
   restarting: { bg: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.2)', text: '#a78bfa', dot: '#a78bfa', pulse: true  },
 };
 
+const THRESHOLDS = { cpuWarning: 40, cpuCritical: 70, memWarning: 60, memCritical: 80 };
+
+function getResourceState(value: number | undefined | null, warning: number, critical: number) {
+  if (value == null) return { color: 'color-mix(in srgb, var(--foreground) 30%, transparent)', bg: 'transparent', border: 'var(--border)' };
+  if (value >= critical) return { color: '#f87171', bg: 'rgba(248,113,113,0.1)', border: 'rgba(248,113,113,0.2)' };
+  if (value >= warning) return { color: '#fbbf24', bg: 'rgba(251,191,36,0.1)', border: 'rgba(251,191,36,0.2)' };
+  return { color: '#34d399', bg: 'rgba(52,211,153,0.1)', border: 'rgba(52,211,153,0.2)' };
+}
+
+function formatMemory(mb: number | null | undefined): string {
+  if (mb == null) return '—';
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
+  return `${mb.toFixed(0)} MB`;
+}
+
 function fmt(dt: string) {
   if (!dt || dt.startsWith('0001')) return '—';
   return new Date(dt).toLocaleString();
@@ -178,9 +193,36 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
           )}
         </div>
 
-        {/* State */}
-        <div className="truncate pr-3">
-          <span className="text-xs font-mono text-foreground/40">{container.state}</span>
+        {/* CPU */}
+        <div className="flex items-center">
+          {(() => {
+            const cpuState = getResourceState(container.cpuPercent, THRESHOLDS.cpuWarning, THRESHOLDS.cpuCritical);
+            return (
+              <span
+                className="resource-badge"
+                style={{ color: cpuState.color, background: cpuState.bg, borderColor: cpuState.border }}
+                title={`CPU: ${container.cpuPercent?.toFixed(1) ?? '—'}%`}
+              >
+                {container.cpuPercent != null ? `${container.cpuPercent.toFixed(1)}%` : '—'}
+              </span>
+            );
+          })()}
+        </div>
+
+        {/* Memory */}
+        <div className="flex items-center">
+          {(() => {
+            const memState = getResourceState(container.memoryPercent, THRESHOLDS.memWarning, THRESHOLDS.memCritical);
+            return (
+              <span
+                className="resource-badge"
+                style={{ color: memState.color, background: memState.bg, borderColor: memState.border }}
+                title={`Memory: ${formatMemory(container.memoryUsedMb)} / ${formatMemory(container.memoryLimitMb)}`}
+              >
+                {formatMemory(container.memoryUsedMb)}
+              </span>
+            );
+          })()}
         </div>
 
         {/* Actions */}

@@ -89,6 +89,14 @@ def list_containers():
     return docker_svc.get_containers()
 
 
+@router.get("/containers/stats/all")
+def list_containers_with_stats():
+    """Get all containers with their real-time CPU/Memory stats in one call."""
+    if not docker_svc:
+        raise HTTPException(status_code=503, detail="Docker service is not available")
+    return docker_svc.get_containers_with_stats()
+
+
 @router.post("/containers/{container_id}/start")
 def start_container(container_id: str):
     if not docker_svc:
@@ -286,7 +294,7 @@ async def compose_stream(websocket: WebSocket):
     try:
         async for msg in stream:
             await websocket.send_text(json.dumps(msg))
-            if msg["type"] in ("done", "error"):
+            if msg["type"] in ("done", "error", "self_deploy"):
                 break
     except WebSocketDisconnect:
         await stream.aclose()

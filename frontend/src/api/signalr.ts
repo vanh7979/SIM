@@ -26,9 +26,10 @@ export function createAuditHubConnection(token: string): HubConnection {
 
 /* ── Hub: /hubs/compose ──────────────────────────────────────────────────── */
 export const ComposeHubEvents = {
-  ReceiveComposeOutput: 'ReceiveComposeOutput',
-  ReceiveComposeDone:   'ReceiveComposeDone',
-  ReceiveComposeError:  'ReceiveComposeError',
+  ReceiveComposeOutput:     'ReceiveComposeOutput',
+  ReceiveComposeDone:       'ReceiveComposeDone',
+  ReceiveComposeError:      'ReceiveComposeError',
+  ReceiveComposeSelfDeploy: 'ReceiveComposeSelfDeploy',
 } as const;
 
 export const ComposeHubMethods = {

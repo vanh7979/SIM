@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { Search, RefreshCw } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Search, RefreshCw, ArrowUpDown } from 'lucide-react';
 import ContainerRow from './ContainerRow';
 import type { ContainerDto } from '@/types/api.types';
 
 type Filter = 'all' | 'running' | 'stopped' | 'paused';
 type ActionType = 'start' | 'stop' | 'restart' | 'kill';
+type SortKey = 'name' | 'cpu' | 'memory';
 
 interface Props {
   serverId: string;
@@ -23,20 +24,58 @@ const FILTER_MATCH: Record<Filter, string[]> = {
 export default function ContainerTable({ serverId, containers, isFetching, pendingMap, onRefresh, onAction, onViewLogs }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
+  const [sortKey, setSortKey] = useState<SortKey>('name');
+  const [sortAsc, setSortAsc] = useState(true);
 
   const count = (f: Filter) => f === 'all' ? containers.length
     : containers.filter(c => FILTER_MATCH[f].includes(c.status)).length;
 
-  const visible = containers.filter(c => {
-    const matchFilter = filter === 'all' || FILTER_MATCH[filter].includes(c.status);
-    const matchSearch = c.name.toLowerCase().includes(search.toLowerCase());
-    return matchFilter && matchSearch;
-  });
+  const visible = useMemo(() => {
+    let result = containers.filter(c => {
+      const matchFilter = filter === 'all' || FILTER_MATCH[filter].includes(c.status);
+      const matchSearch = c.name.toLowerCase().includes(search.toLowerCase());
+      return matchFilter && matchSearch;
+    });
+
+    result.sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === 'name') {
+        cmp = a.name.localeCompare(b.name);
+      } else if (sortKey === 'cpu') {
+        cmp = (a.cpuPercent ?? 0) - (b.cpuPercent ?? 0);
+      } else if (sortKey === 'memory') {
+        cmp = (a.memoryPercent ?? 0) - (b.memoryPercent ?? 0);
+      }
+      return sortAsc ? cmp : -cmp;
+    });
+
+    return result;
+  }, [containers, filter, search, sortKey, sortAsc]);
 
   const tabs: { key: Filter; label: string }[] = [
     { key: 'all', label: 'All' }, { key: 'running', label: 'Running' },
     { key: 'stopped', label: 'Stopped' }, { key: 'paused', label: 'Paused' },
   ];
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortAsc(!sortAsc);
+    } else {
+      setSortKey(key);
+      setSortAsc(false);
+    }
+  };
+
+  const SortHeader = ({ label, sortKeyName, className = '' }: { label: string; sortKeyName: SortKey; className?: string }) => (
+    <button
+      type="button"
+      onClick={() => handleSort(sortKeyName)}
+      className={`flex items-center gap-1 cursor-pointer hover:text-foreground/60 transition-colors ${className}`}
+    >
+      {label}
+      <ArrowUpDown size={10} style={{ opacity: sortKey === sortKeyName ? 0.7 : 0.3 }} />
+    </button>
+  );
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden rounded-xl"
@@ -66,9 +105,11 @@ export default function ContainerTable({ serverId, containers, isFetching, pendi
       </div>
 
       <div className="table-header">
-        {['Name', 'Status', 'State', 'Actions'].map(h => (
-          <span key={h} className="text-xs font-mono uppercase tracking-[0.18em] text-foreground/28">{h}</span>
-        ))}
+        <span>Name</span>
+        <span>Status</span>
+        <SortHeader label="CPU" sortKeyName="cpu" />
+        <SortHeader label="Memory" sortKeyName="memory" />
+        <span style={{ textAlign: 'center' }}>Actions</span>
       </div>
 
       <div className="flex-1 overflow-y-auto">
