@@ -485,12 +485,15 @@ class DockerService:
 
         if SELF_CONTAINER_NAME:
             try:
-                cfg = subprocess.run(
-                    ["docker", "compose", "-f", target_file.name, "config"],
+                cfg_proc = await asyncio.create_subprocess_exec(
+                    "docker", "compose", "-f", target_file.name, "config",
                     cwd=str(target_file.parent),
-                    capture_output=True, text=True, timeout=30,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
                 )
-                if cfg.returncode == 0 and f"container_name: {SELF_CONTAINER_NAME}" in cfg.stdout:
+                cfg_stdout, _ = await asyncio.wait_for(cfg_proc.communicate(), timeout=10)
+                cfg_text = cfg_stdout.decode("utf-8", errors="replace")
+                if cfg_proc.returncode == 0 and f"container_name: {SELF_CONTAINER_NAME}" in cfg_text:
                     result = self.run_compose(str(target_file))
                     yield {
                         "type": "self_deploy",
