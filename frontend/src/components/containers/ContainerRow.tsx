@@ -65,7 +65,6 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
   const [removeOpen,      setRemoveOpen]      = useState(false);
   const [forceRemoveOpen, setForceRemoveOpen] = useState(false);
   const deleteMut = useDeleteContainer();
-  const killMut   = useKillContainer();
 
   useEffect(() => {
     if (redeployOpen && inspect?.image) {
