@@ -85,38 +85,47 @@ class DockerService:
 
     def get_containers_with_stats(self) -> list[dict]:
         """Return all containers with their stats in one call."""
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
         try:
             containers = self.client.containers.list(all=True)
-            result = []
-            for c in containers:
-                try:
-                    image_name = c.image.tags[0] if c.image.tags else "unknown"
-                except Exception:
-                    image_name = "unknown"
-                container_info = {
-                    "id": c.short_id,
-                    "name": c.name,
-                    "status": c.status,
-                    "image": image_name,
-                    "cpu_percent": None,
-                    "memory_percent": None,
-                    "memory_used_mb": None,
-                    "memory_limit_mb": None,
-                }
-                # Get stats inline
-                try:
-                    stats = c.stats(stream=False)
-                    container_info["cpu_percent"] = round(self._calc_cpu_percent(stats), 2)
-                    mem = self._calc_mem(stats)
-                    container_info["memory_percent"] = round(mem["percent"], 2)
-                    container_info["memory_used_mb"] = round(mem["usage_mb"], 2)
-                    container_info["memory_limit_mb"] = round(mem["limit_mb"], 2)
-                except Exception:
-                    pass  # Stats unavailable for this container
-                result.append(container_info)
-            return result
         except DockerException as e:
             raise HTTPException(status_code=500, detail=f"Failed to list containers: {e}")
+
+        def build_info(c):
+            try:
+                image_name = c.image.tags[0] if c.image.tags else "unknown"
+            except Exception:
+                image_name = "unknown"
+            info = {
+                "id": c.short_id,
+                "name": c.name,
+                "status": c.status,
+                "image": image_name,
+                "cpu_percent": None,
+                "memory_percent": None,
+                "memory_used_mb": None,
+                "memory_limit_mb": None,
+            }
+            if c.status == "running":
+                try:
+                    stats = c.stats(stream=False)
+                    info["cpu_percent"] = round(self._calc_cpu_percent(stats), 2)
+                    mem = self._calc_mem(stats)
+                    info["memory_percent"] = round(mem["percent"], 2)
+                    info["memory_used_mb"] = round(mem["usage_mb"], 2)
+                    info["memory_limit_mb"] = round(mem["limit_mb"], 2)
+                except Exception:
+                    pass
+            return info
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            futures = {pool.submit(build_info, c): c for c in containers}
+            result = []
+            for f in as_completed(futures):
+                result.append(f.result())
+        result.sort(key=lambda x: x["name"])
+        return result
 
     def start_container(self, container_id: str) -> bool:
         try:

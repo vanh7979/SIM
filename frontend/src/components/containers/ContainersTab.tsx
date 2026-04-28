@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import ContainerStatsBar from './ContainerStatsBar';
 import ContainerTable from './ContainerTable';
 import ContainerLogDrawer from './ContainerLogDrawer';
 import ConfirmModal from '@/components/ui/ConfirmModal';
-import { useContainerList, useStartContainer, useStopContainer, useRestartContainer, useKillContainer } from '@/hooks/useContainers';
+import { useContainerList, useContainerStatsBatch, useStartContainer, useStopContainer, useRestartContainer, useKillContainer } from '@/hooks/useContainers';
 import type { ContainerDto } from '@/types/api.types';
 import '@/styles/containers.css';
 
@@ -31,6 +31,16 @@ export default function ContainersTab({ serverId }: Props) {
   const [confirmPending, setConfirmPending] = useState<{ containerId: string; name: string; action: ActionType } | null>(null);
 
   const { data: containers = [], isFetching, refetch } = useContainerList(serverId);
+  const { data: statsData } = useContainerStatsBatch(serverId);
+
+  const merged = useMemo(() => {
+    if (!statsData?.length) return containers;
+    const statsMap = new Map(statsData.map(s => [s.id, s]));
+    return containers.map(c => {
+      const s = statsMap.get(c.id);
+      return s ? { ...c, cpuPercent: s.cpuPercent, memoryPercent: s.memoryPercent, memoryUsedMb: s.memoryUsedMb, memoryLimitMb: s.memoryLimitMb } : c;
+    });
+  }, [containers, statsData]);
   const startMut   = useStartContainer();
   const stopMut    = useStopContainer();
   const restartMut = useRestartContainer();
@@ -46,7 +56,7 @@ export default function ContainersTab({ serverId }: Props) {
   };
 
   const handleAction = (containerId: string, action: ActionType) => {
-    const container = containers.find(c => c.id === containerId);
+    const container = merged.find(c => c.id === containerId);
     setConfirmPending({ containerId, name: container?.name ?? containerId, action });
   };
 
@@ -62,15 +72,15 @@ export default function ContainersTab({ serverId }: Props) {
         <div>
           <h2 className="text-[18px] font-mono font-semibold text-foreground/90">Containers</h2>
           <p className="text-xs font-mono mt-0.5 text-foreground/35">
-            {containers.length} containers on this server
+            {merged.length} containers on this server
           </p>
         </div>
       </div>
 
-      <div className="relative flex-shrink-0"><ContainerStatsBar containers={containers} /></div>
+      <div className="relative flex-shrink-0"><ContainerStatsBar containers={merged} /></div>
 
       <div className="relative flex flex-col flex-1 min-h-0">
-        <ContainerTable serverId={serverId} containers={containers} isFetching={isFetching} pendingMap={pendingMap}
+        <ContainerTable serverId={serverId} containers={merged} isFetching={isFetching} pendingMap={pendingMap}
           onRefresh={refetch} onAction={handleAction} onViewLogs={c => setLogTarget(c)} />
       </div>
 

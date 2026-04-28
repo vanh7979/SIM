@@ -32,7 +32,7 @@ public class GetContainersQueryHandler : IRequestHandler<GetContainersQuery, Lis
 
         try
         {
-            return await _containerClient.GetContainersWithStatsAsync(agentUrl, ct);
+            return await _containerClient.GetContainersAsync(agentUrl, ct);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable)
         {
