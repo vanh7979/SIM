@@ -39,7 +39,8 @@ function fmt(dt: string) {
 
 export default function ContainerRow({ serverId, container, pendingAction, onAction, onViewLogs, index }: Props) {
   const cfg       = STATUS_CFG[container.status] ?? STATUS_CFG.exited;
-  const isRunning = container.status === 'running';
+  const isRunning  = container.status === 'running';
+  const isRestarting = container.status === 'restarting';
   const isBusy    = pendingAction !== null;
 
   /* ── Redeploy dialog ── */
@@ -134,9 +135,9 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
     const isThisLoading = pendingAction === action;
     const isDisabled    = isBusy
       || (action === 'start'   && isRunning)
-      || (action === 'stop'    && !isRunning)
-      || (action === 'restart' && !isRunning)
-      || (action === 'kill'    && !isRunning);
+      || (action === 'stop'    && !isRunning && !isRestarting)
+      || (action === 'restart' && !isRunning && !isRestarting)
+      || (action === 'kill'    && !isRunning && !isRestarting);
 
     return (
       <button type="button" className={`action-btn ${action === 'stop' || action === 'kill' ? 'danger' : ''}`}
