@@ -83,5 +83,11 @@ def list_system_services():
                     "description": parts[4].strip() if len(parts) > 4 else ""
                 })
         return services
+    except subprocess.CalledProcessError as e:
+        if "Permission denied" in e.stderr or "Access denied" in e.stderr:
+            raise HTTPException(status_code=403, detail="Permission denied: Agent needs higher privileges to query systemd")
+        raise HTTPException(status_code=500, detail=f"systemctl error: {e.stderr or str(e)}")
+    except FileNotFoundError:
+        raise HTTPException(status_code=500, detail="systemctl not found (not running in systemd environment?)")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

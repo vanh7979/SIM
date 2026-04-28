@@ -63,7 +63,10 @@ class DockerService:
             containers = self.client.containers.list(all=True)
             result = []
             for c in containers:
-                image_name = c.image.tags[0] if c.image.tags else "unknown"
+                try:
+                    image_name = c.image.tags[0] if c.image.tags else "unknown"
+                except Exception:
+                    image_name = "unknown"
                 result.append(
                     {
                         "id": c.short_id,
@@ -102,6 +105,15 @@ class DockerService:
             raise HTTPException(status_code=404, detail=f"Container '{container_id}' not found")
         except DockerException as e:
             raise HTTPException(status_code=500, detail=f"Failed to restart container: {e}")
+
+    def kill_container(self, container_id: str) -> bool:
+        try:
+            self.client.containers.get(container_id).kill()
+            return True
+        except NotFound:
+            raise HTTPException(status_code=404, detail=f"Container '{container_id}' not found")
+        except DockerException as e:
+            raise HTTPException(status_code=500, detail=f"Failed to kill container: {e}")
 
     def get_container_logs(self, container_id: str, tail: int = 50) -> str:
         try:
@@ -484,6 +496,7 @@ class DockerService:
             "command_executed": " ".join(cmd_parts),
         }
 
+    
     # ------------------------------------------------------------------
     # Redeploy
     # ------------------------------------------------------------------

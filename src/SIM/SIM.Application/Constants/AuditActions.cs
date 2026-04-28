@@ -24,6 +24,7 @@ public static class AuditActions
     public const string ContainerStart   = "CONTAINER_START";
     public const string ContainerStop    = "CONTAINER_STOP";
     public const string ContainerRestart = "CONTAINER_RESTART";
+    public const string ContainerKill    = "CONTAINER_KILL";
     public const string ContainerRemove  = "CONTAINER_REMOVE";
 
     // Service

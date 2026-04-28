@@ -54,6 +54,8 @@ class ComposeRunRequest(BaseModel):
     service_name: str | None = Field(None, examples=["web"])
 
 
+
+
 # ── Images ──────────────────────────────────────────────────────────────────
 
 @router.get("/images")
@@ -109,6 +111,14 @@ def restart_container(container_id: str):
         raise HTTPException(status_code=503, detail="Docker service unavailable")
     docker_svc.restart_container(container_id)
     return {"message": f"Container {container_id} restarted"}
+
+
+@router.post("/containers/{container_id}/kill")
+def kill_container(container_id: str):
+    if not docker_svc:
+        raise HTTPException(status_code=503, detail="Docker service unavailable")
+    docker_svc.kill_container(container_id)
+    return {"message": f"Container {container_id} killed"}
 
 
 @router.get("/containers/{container_id}/logs")
@@ -250,6 +260,8 @@ def compose_run(body: ComposeRunRequest):
     if not docker_svc:
         raise HTTPException(status_code=503, detail="Docker service is not available")
     return docker_svc.run_compose(body.file_path, body.service_name)
+
+
 
 
 @router.websocket("/compose/stream")

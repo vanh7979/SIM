@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, RefreshCw, Copy, Download, FileText, CheckCircle2 } from 'lucide-react';
+import { X, RefreshCw, Copy, Download, FileText } from 'lucide-react';
 import { useContainerLogs } from '@/hooks/useContainers';
 import type { ContainerDto } from '@/types/api.types';
+import { toast } from '@/store/toastStore';
 
 interface Props {
   serverId: string;
@@ -10,9 +11,8 @@ interface Props {
 }
 
 export default function ContainerLogDrawer({ serverId, container, onClose }: Props) {
-  const [tail, setTail]     = useState(50);
-  const [copied, setCopied] = useState(false);
-  const bottomRef           = useRef<HTMLDivElement>(null);
+  const [tail,  setTail]  = useState(50);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   const { data: rawLogs = '', isFetching, refetch } = useContainerLogs(
     { serverId, containerId: container.id, tail }, true
@@ -24,8 +24,7 @@ export default function ContainerLogDrawer({ serverId, container, onClose }: Pro
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(rawLogs);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    toast.success('Logs copied to clipboard');
   };
 
   const handleExport = () => {
@@ -60,7 +59,7 @@ export default function ContainerLogDrawer({ serverId, container, onClose }: Pro
               <RefreshCw size={11} style={{ animation: isFetching ? 'spin 1s linear infinite' : 'none' }} />
             </button>
             <button className="action-btn" onClick={handleCopy} title="Copy all">
-              {copied ? <CheckCircle2 size={11} style={{ color: '#34d399' }} /> : <Copy size={11} />}
+              <Copy size={11} />
             </button>
             <button className="action-btn" onClick={handleExport} title={`Export ${container.name}.log`}>
               <Download size={11} />

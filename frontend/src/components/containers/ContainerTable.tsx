@@ -4,7 +4,7 @@ import ContainerRow from './ContainerRow';
 import type { ContainerDto } from '@/types/api.types';
 
 type Filter = 'all' | 'running' | 'stopped' | 'paused';
-type ActionType = 'start' | 'stop' | 'restart';
+type ActionType = 'start' | 'stop' | 'restart' | 'kill';
 
 interface Props {
   serverId: string;

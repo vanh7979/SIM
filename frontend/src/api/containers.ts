@@ -22,6 +22,9 @@ export const containersApi = {
   restart: (serverId: string, containerId: string) =>
     api.post<{ message: string }>('/containers/restart', { serverId, containerId }).then((r) => r.data),
 
+  kill: (serverId: string, containerId: string) =>
+    api.post<{ message: string }>('/containers/kill', { serverId, containerId }).then((r) => r.data),
+
   inspect: (serverId: string, containerId: string) =>
     api.get<ContainerInspect>('/docker/containers/inspect', { params: { serverId, containerId } }).then((r) => r.data),
 

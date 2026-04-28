@@ -163,6 +163,13 @@ public class AgentClient :
         return response.IsSuccessStatusCode;
     }
 
+    public async Task<bool> KillContainerAsync(string agentUrl, string containerId, CancellationToken ct)
+    {
+        var response = await _http.PostAsync(
+            $"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{containerId}/kill", null, ct);
+        return response.IsSuccessStatusCode;
+    }
+
     public async Task<DockerContainerInspectDto> InspectContainerAsync(string agentUrl, string containerId, CancellationToken ct)
     {
         var response = await _http.GetAsync(

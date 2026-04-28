@@ -55,10 +55,10 @@ export function useContainerStats(serverId: string, containerId: string, enabled
   });
 }
 
-function useContainerAction(action: 'start' | 'stop' | 'restart') {
+function useContainerAction(action: 'start' | 'stop' | 'restart' | 'kill') {
   const qc = useQueryClient();
   const optimisticStatus: Record<string, ContainerDto['status']> = {
-    start: 'running', stop: 'exited', restart: 'running',
+    start: 'running', stop: 'exited', restart: 'running', kill: 'exited',
   };
 
   return useMutation({
@@ -112,6 +112,7 @@ function useContainerAction(action: 'start' | 'stop' | 'restart') {
 export const useStartContainer   = () => useContainerAction('start');
 export const useStopContainer    = () => useContainerAction('stop');
 export const useRestartContainer = () => useContainerAction('restart');
+export const useKillContainer    = () => useContainerAction('kill');
 
 export function useRedeployContainer() {
   return useMutation({

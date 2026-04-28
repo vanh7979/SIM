@@ -5,14 +5,14 @@ import {
 } from 'lucide-react';
 import {
   useContainerInspect, useContainerStats,
-  useRedeployContainer, useDeleteContainer,
+  useRedeployContainer, useDeleteContainer, useKillContainer,
 } from '@/hooks/useContainers';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import { toast } from '@/store/toastStore';
 import { useBackgroundJobsStore } from '@/store/backgroundJobsStore';
 import type { ContainerDto } from '@/types/api.types';
 
-type ActionType = 'start' | 'stop' | 'restart';
+type ActionType = 'start' | 'stop' | 'restart' | 'kill';
 
 interface Props {
   serverId: string;
@@ -65,6 +65,7 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
   const [removeOpen,      setRemoveOpen]      = useState(false);
   const [forceRemoveOpen, setForceRemoveOpen] = useState(false);
   const deleteMut = useDeleteContainer();
+  const killMut   = useKillContainer();
 
   useEffect(() => {
     if (redeployOpen && inspect?.image) {
@@ -135,10 +136,11 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
     const isDisabled    = isBusy
       || (action === 'start'   && isRunning)
       || (action === 'stop'    && !isRunning)
-      || (action === 'restart' && !isRunning);
+      || (action === 'restart' && !isRunning)
+      || (action === 'kill'    && !isRunning);
 
     return (
-      <button type="button" className={`action-btn ${action === 'stop' ? 'danger' : ''}`}
+      <button type="button" className={`action-btn ${action === 'stop' || action === 'kill' ? 'danger' : ''}`}
         disabled={isDisabled} title={title} onClick={() => onAction(action)}>
         {isThisLoading
           ? <Loader2 size={11} style={{ animation: 'spin 1s linear infinite' }} />
@@ -186,6 +188,7 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
           <ActionBtn action="start"   title="Start"   icon={<Play      size={11} />} />
           <ActionBtn action="stop"    title="Stop"    icon={<Square    size={11} />} />
           <ActionBtn action="restart" title="Restart" icon={<RotateCcw size={11} />} />
+          <ActionBtn action="kill"    title="Kill"    icon={<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>} />
 
           <div style={{ width: 1, height: 16, background: 'var(--border)', margin: '0 2px', flexShrink: 0 }} />
 

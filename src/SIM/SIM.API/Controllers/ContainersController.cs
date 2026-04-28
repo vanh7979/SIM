@@ -5,6 +5,7 @@ using SIM.API.Filters;
 using SIM.Application.UseCases.Containers.Commands.RestartContainer;
 using SIM.Application.UseCases.Containers.Commands.StartContainer;
 using SIM.Application.UseCases.Containers.Commands.StopContainer;
+using SIM.Application.UseCases.Containers.Commands.KillContainer;
 using SIM.Application.UseCases.Containers.Queries.GetContainerLogs;
 using SIM.Application.UseCases.Containers.Queries.GetContainers;
 
@@ -66,5 +67,12 @@ public class ContainersController : ControllerBase
     {
         var result = await _sender.Send(command, ct);
         return result ? Ok(new { message = "Container restarted." }) : BadRequest("Failed to restart container.");
+    }
+
+    [HttpPost("kill")]
+    public async Task<IActionResult> Kill([FromBody] KillContainerCommand command, CancellationToken ct)
+    {
+        var result = await _sender.Send(command, ct);
+        return result ? Ok(new { message = "Container killed." }) : BadRequest("Failed to kill container.");
     }
 }
