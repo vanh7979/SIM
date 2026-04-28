@@ -38,43 +38,8 @@ A full-stack platform for monitoring and managing Linux server infrastructure. M
 | ![Containers](docs/screenshots/containers.png) | ![Terminal](docs/screenshots/terminal.png) |
 
 ## Architecture
+<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/b46658ee-f6ed-41b2-9ff4-5df26a640b7d" />
 
-```
-                          ┌──────────────────────┐
-                          │       Browser         │
-                          │  React 19 + Vite SPA  │
-                          └──────────┬───────────┘
-                                     │ REST / SignalR
-                ┌────────────────────▼─────────────────────┐
-                │            Central Server                 │
-                │                                           │
-                │  ┌──────────────────────────────────┐    │
-                │  │  SIM API (.NET 9)    :8081       │    │
-                │  │  MediatR · JWT · EF Core         │    │
-                │  └──────┬───────────────┬───────────┘    │
-                │         │               │                │
-                │  ┌──────▼───────┐ ┌─────▼────────────┐  │
-                │  │ PostgreSQL   │ │  Alloy → Loki    │  │
-                │  │   :5432      │ │  :4317    :3100   │  │
-                │  └──────────────┘ └──────────────────┘  │
-                │  ┌──────────────┐ ┌──────────────────┐  │
-                │  │ Prometheus   │ │  Grafana         │  │
-                │  │   :9090      │ │   :3001          │  │
-                │  └──────────────┘ └──────────────────┘  │
-                │  ┌──────────────────────────────────┐    │
-                │  │  Frontend (nginx)    :3000       │    │
-                │  └──────────────────────────────────┘    │
-                └────────────────────┬─────────────────────┘
-                                     │ HTTP + API Key
-                  ┌──────────────────┼──────────────────┐
-                  │                  │                   │
-           ┌──────▼──────┐   ┌──────▼──────┐   ┌───────▼─────┐
-           │  Node A      │   │  Node B      │   │  Node C      │
-           │  Agent :9200 │   │  Agent :9200 │   │  Agent :9200 │
-           │  node_export │   │  node_export │   │  node_export │
-           │  + Watchtower│   │  + Watchtower│   │  + Watchtower│
-           └─────────────┘   └─────────────┘   └──────────────┘
-```
 
 - **Central server** runs the SIM API, PostgreSQL, Frontend, Loki/Alloy (Docker), and Prometheus + Grafana (systemd).
 - **Each managed node** runs a lightweight Agent (Python FastAPI) behind an API-key-secured endpoint, plus `node_exporter` for Prometheus scraping and Watchtower for auto-updates.
