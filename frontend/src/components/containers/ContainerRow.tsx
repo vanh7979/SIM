@@ -137,7 +137,7 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
       || (action === 'start'   && isRunning)
       || (action === 'stop'    && !isRunning && !isRestarting)
       || (action === 'restart' && !isRunning && !isRestarting)
-      || (action === 'kill'    && !isRunning && !isRestarting);
+      || (action === 'kill'    && isBusy);  // kill always available except when busy
 
     return (
       <button type="button" className={`action-btn ${action === 'stop' || action === 'kill' ? 'danger' : ''}`}
