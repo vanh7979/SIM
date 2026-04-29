@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Search, RefreshCw, ArrowUpDown } from 'lucide-react';
+import { Search, RefreshCw, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import ContainerRow from './ContainerRow';
 import type { ContainerDto } from '@/types/api.types';
 
@@ -66,16 +66,20 @@ export default function ContainerTable({ serverId, containers, isFetching, pendi
     }
   };
 
-  const SortHeader = ({ label, sortKeyName, className = '' }: { label: string; sortKeyName: SortKey; className?: string }) => (
-    <button
-      type="button"
-      onClick={() => handleSort(sortKeyName)}
-      className={`flex items-center gap-1 cursor-pointer hover:text-foreground/60 transition-colors ${className}`}
-    >
-      {label}
-      <ArrowUpDown size={10} style={{ opacity: sortKey === sortKeyName ? 0.7 : 0.3 }} />
-    </button>
-  );
+  const SortHeader = ({ label, sortKeyName, className = '' }: { label: string; sortKeyName: SortKey; className?: string }) => {
+    const isActive = sortKey === sortKeyName;
+    const Icon = isActive ? (sortAsc ? ArrowUp : ArrowDown) : ArrowUpDown;
+    return (
+      <button
+        type="button"
+        onClick={() => handleSort(sortKeyName)}
+        className={`flex items-center gap-1 cursor-pointer hover:text-foreground/60 transition-colors ${className}`}
+      >
+        {label}
+        <Icon size={10} style={{ opacity: isActive ? 0.8 : 0.3 }} />
+      </button>
+    );
+  };
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden rounded-xl"

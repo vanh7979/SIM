@@ -4,7 +4,6 @@ import { toast } from '@/store/toastStore';
 import type { ContainerDto, ApiMessageResponse, ContainerActionParams, ContainerLogsParams, ContainerInspect, ContainerStats, RedeployJobAccepted, JobResponse } from '@/types/api.types';
 
 const CONTAINERS_KEY = (serverId: string) => ['containers', serverId];
-const CONTAINERS_STATS_KEY = (serverId: string) => ['containers-stats', serverId];
 
 export function useContainerList(serverId: string) {
   return useQuery({
@@ -12,16 +11,6 @@ export function useContainerList(serverId: string) {
     queryFn: () =>
       axiosInstance.get<ContainerDto[]>('/containers', { params: { serverId } }).then(r => r.data),
     refetchInterval: 10_000,
-    enabled: !!serverId,
-  });
-}
-
-export function useContainerStatsBatch(serverId: string) {
-  return useQuery({
-    queryKey: CONTAINERS_STATS_KEY(serverId),
-    queryFn: () =>
-      axiosInstance.get<ContainerDto[]>('/containers/stats/batch', { params: { serverId } }).then(r => r.data),
-    refetchInterval: 15_000,
     enabled: !!serverId,
   });
 }
