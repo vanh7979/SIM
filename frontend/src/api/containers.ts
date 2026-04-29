@@ -1,5 +1,5 @@
 import api from './axiosInstance';
-import type { ContainerDto, ContainerInspect, ContainerStats, RedeployJobAccepted, JobResponse } from '@/types/api.types';
+import type { ContainerDto, ContainerInspect, RedeployJobAccepted, JobResponse } from '@/types/api.types';
 
 export const containersApi = {
   getByServer: (serverId: string) =>
@@ -27,9 +27,6 @@ export const containersApi = {
 
   inspect: (serverId: string, containerId: string) =>
     api.get<ContainerInspect>('/docker/containers/inspect', { params: { serverId, containerId } }).then((r) => r.data),
-
-  stats: (serverId: string, containerId: string) =>
-    api.get<ContainerStats>('/docker/containers/stats', { params: { serverId, containerId } }).then((r) => r.data),
 
   redeploy: (serverId: string, containerName: string, imageName: string) =>
     api.post<RedeployJobAccepted>('/docker/containers/redeploy', { serverId, containerName, imageName }).then((r) => r.data),
