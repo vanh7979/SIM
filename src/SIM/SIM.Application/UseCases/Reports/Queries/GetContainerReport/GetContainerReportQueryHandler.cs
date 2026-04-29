@@ -24,32 +24,46 @@ public class GetContainerReportQueryHandler
         if (request.ServerId.HasValue)
             query = query.Where(m => m.ServerId == request.ServerId.Value);
 
-        // Summary: aggregate per container
-        var summaryQuery = query
+        // Summary: aggregate per container — Math.Round not translatable to SQL, do rounding client-side
+        var rawSummary = await query
             .GroupBy(m => new { m.ContainerName, m.ServerId, ServerName = m.Server.Name })
-            .Select(g => new ContainerReportDto
+            .Select(g => new
             {
-                ContainerName = g.Key.ContainerName,
-                ServerId = g.Key.ServerId,
-                ServerName = g.Key.ServerName,
-                AvgCpu = Math.Round(g.Average(m => m.CpuPercent), 2),
-                MaxCpu = Math.Round(g.Max(m => m.CpuPercent), 2),
-                AvgMemory = Math.Round(g.Average(m => m.MemoryPercent), 2),
-                MaxMemory = Math.Round(g.Max(m => m.MemoryPercent), 2),
-                AvgMemoryMb = Math.Round(g.Average(m => m.MemoryUsedMb), 1),
-                MaxMemoryMb = Math.Round(g.Max(m => m.MemoryUsedMb), 1),
+                g.Key.ContainerName,
+                g.Key.ServerId,
+                g.Key.ServerName,
+                AvgCpu = g.Average(m => m.CpuPercent),
+                MaxCpu = g.Max(m => m.CpuPercent),
+                AvgMemory = g.Average(m => m.MemoryPercent),
+                MaxMemory = g.Max(m => m.MemoryPercent),
+                AvgMemoryMb = g.Average(m => m.MemoryUsedMb),
+                MaxMemoryMb = g.Max(m => m.MemoryUsedMb),
                 DataPoints = g.Count(),
-            });
+            })
+            .ToListAsync(ct);
 
-        summaryQuery = request.Sort.ToLowerInvariant() switch
+        var sorted = request.Sort.ToLowerInvariant() switch
         {
-            "memory" or "mem" => summaryQuery.OrderByDescending(s => s.AvgMemory),
-            _ => summaryQuery.OrderByDescending(s => s.AvgCpu),
+            "memory" or "mem" => rawSummary.OrderByDescending(s => s.AvgMemory),
+            _ => rawSummary.OrderByDescending(s => s.AvgCpu),
         };
 
-        var summary = await summaryQuery
+        var summary = sorted
             .Take(request.Top)
-            .ToListAsync(ct);
+            .Select(s => new ContainerReportDto
+            {
+                ContainerName = s.ContainerName,
+                ServerId = s.ServerId,
+                ServerName = s.ServerName,
+                AvgCpu = Math.Round(s.AvgCpu, 2),
+                MaxCpu = Math.Round(s.MaxCpu, 2),
+                AvgMemory = Math.Round(s.AvgMemory, 2),
+                MaxMemory = Math.Round(s.MaxMemory, 2),
+                AvgMemoryMb = Math.Round(s.AvgMemoryMb, 1),
+                MaxMemoryMb = Math.Round(s.MaxMemoryMb, 1),
+                DataPoints = s.DataPoints,
+            })
+            .ToList();
 
         // Time series: if a specific container is requested
         var timeSeries = new List<ContainerTimeSeriesDto>();
@@ -61,11 +75,21 @@ public class GetContainerReportQueryHandler
                 .Select(m => new ContainerTimeSeriesDto
                 {
                     Timestamp = m.Timestamp,
+                    CpuPercent = m.CpuPercent,
+                    MemoryPercent = m.MemoryPercent,
+                    MemoryUsedMb = m.MemoryUsedMb,
+                })
+                .ToListAsync(ct);
+
+            timeSeries = timeSeries
+                .Select(m => new ContainerTimeSeriesDto
+                {
+                    Timestamp = m.Timestamp,
                     CpuPercent = Math.Round(m.CpuPercent, 2),
                     MemoryPercent = Math.Round(m.MemoryPercent, 2),
                     MemoryUsedMb = Math.Round(m.MemoryUsedMb, 1),
                 })
-                .ToListAsync(ct);
+                .ToList();
         }
 
         return new ContainerReportResponse
