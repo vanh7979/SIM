@@ -3,6 +3,7 @@ import logging
 import os
 import shlex
 import subprocess
+import threading
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -24,6 +25,52 @@ class DockerService:
             raise RuntimeError(
                 f"Could not connect to Docker Daemon. Is docker.sock mounted? Error: {e}"
             )
+
+        self._stats_cache: dict[str, dict] = {}
+        self._stats_lock = threading.Lock()
+        t = threading.Thread(target=self._stats_loop, daemon=True)
+        t.start()
+
+    def _stats_loop(self):
+        while True:
+            try:
+                proc = subprocess.run(
+                    ["docker", "stats", "--no-stream", "--format",
+                     "{{.ID}}\t{{.CPUPerc}}\t{{.MemPerc}}\t{{.MemUsage}}"],
+                    capture_output=True, text=True, timeout=30,
+                )
+                if proc.returncode == 0:
+                    new_cache: dict[str, dict] = {}
+                    for line in proc.stdout.strip().splitlines():
+                        parts = line.split("\t")
+                        if len(parts) < 4:
+                            continue
+                        cid = parts[0]
+                        cpu_str = parts[1].replace("%", "").strip()
+                        mem_pct_str = parts[2].replace("%", "").strip()
+                        mem_usage_str = parts[3].split("/")[0].strip()
+
+                        cpu = float(cpu_str) if cpu_str else 0.0
+                        mem_pct = float(mem_pct_str) if mem_pct_str else 0.0
+
+                        mem_used_mb = 0.0
+                        if "GiB" in mem_usage_str:
+                            mem_used_mb = float(mem_usage_str.replace("GiB", "").strip()) * 1024
+                        elif "MiB" in mem_usage_str:
+                            mem_used_mb = float(mem_usage_str.replace("MiB", "").strip())
+                        elif "KiB" in mem_usage_str:
+                            mem_used_mb = float(mem_usage_str.replace("KiB", "").strip()) / 1024
+
+                        new_cache[cid] = {
+                            "cpu_percent": round(cpu, 2),
+                            "memory_percent": round(mem_pct, 2),
+                            "memory_used_mb": round(mem_used_mb, 2),
+                        }
+                    with self._stats_lock:
+                        self._stats_cache = new_cache
+            except Exception as e:
+                logger.warning("Background stats collection failed: %s", e)
+            time.sleep(5)
 
     # ------------------------------------------------------------------
     # Containers
@@ -84,46 +131,33 @@ class DockerService:
             raise HTTPException(status_code=500, detail=f"Failed to list containers: {e}")
 
     def get_containers_with_stats(self) -> list[dict]:
-        """Return all containers with their stats in one call."""
-        from concurrent.futures import ThreadPoolExecutor, as_completed
-
+        """Return all containers with cached real-time stats."""
         try:
             containers = self.client.containers.list(all=True)
         except DockerException as e:
             raise HTTPException(status_code=500, detail=f"Failed to list containers: {e}")
 
-        def build_info(c):
+        with self._stats_lock:
+            stats_map = self._stats_cache.copy()
+
+        result = []
+        for c in containers:
             try:
                 image_name = c.image.tags[0] if c.image.tags else "unknown"
             except Exception:
                 image_name = "unknown"
-            info = {
+
+            s = stats_map.get(c.short_id, {})
+            result.append({
                 "id": c.short_id,
                 "name": c.name,
                 "status": c.status,
                 "image": image_name,
-                "cpu_percent": None,
-                "memory_percent": None,
-                "memory_used_mb": None,
+                "cpu_percent": s.get("cpu_percent"),
+                "memory_percent": s.get("memory_percent"),
+                "memory_used_mb": s.get("memory_used_mb"),
                 "memory_limit_mb": None,
-            }
-            if c.status == "running":
-                try:
-                    stats = c.stats(stream=False)
-                    info["cpu_percent"] = round(self._calc_cpu_percent(stats), 2)
-                    mem = self._calc_mem(stats)
-                    info["memory_percent"] = round(mem["percent"], 2)
-                    info["memory_used_mb"] = round(mem["usage_mb"], 2)
-                    info["memory_limit_mb"] = round(mem["limit_mb"], 2)
-                except Exception:
-                    pass
-            return info
-
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            futures = {pool.submit(build_info, c): c for c in containers}
-            result = []
-            for f in as_completed(futures):
-                result.append(f.result())
+            })
         result.sort(key=lambda x: x["name"])
         return result
 

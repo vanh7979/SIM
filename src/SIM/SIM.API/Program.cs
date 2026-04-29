@@ -146,7 +146,7 @@ builder.Services.AddHttpClient<PrometheusService>(client =>
     client.BaseAddress = new Uri(builder.Configuration["Prometheus:BaseUrl"]!));
 
 builder.Services.AddHttpClient<AgentClient>(client =>
-    client.Timeout = TimeSpan.FromSeconds(10));
+    client.Timeout = TimeSpan.FromSeconds(30));
 
 // All agent interfaces resolve to the same AgentClient instance per scope
 builder.Services.AddScoped<IProcessAgentClient>(sp        => sp.GetRequiredService<AgentClient>());

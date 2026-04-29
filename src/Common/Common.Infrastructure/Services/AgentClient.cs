@@ -140,6 +140,8 @@ public class AgentClient :
     {
         var response = await _http.GetAsync(
             $"{agentUrl}/api/internal/docker/containers/stats/all", ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return await GetContainersAsync(agentUrl, ct);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<List<ContainerDto>>(SnakeCase, ct) ?? new();
     }
