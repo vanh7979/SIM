@@ -3,8 +3,13 @@ import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Download,
   Loader2,
   Network,
+  Terminal,
   X,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -224,6 +229,121 @@ function UserPicker({
   );
 }
 
+// ─── Script Generator ────────────────────────────────────────────────────────
+
+const INSTALL_DIR = '/opt/sim-agent-runtime';
+
+function generateInstallScript(serverName: string, agentPort: string): string {
+  const port = agentPort || '9200';
+  const name = serverName || 'sim-node';
+  const isDefaultPort = port === '9200';
+
+  const simAgentNetworking = isDefaultPort
+    ? `    network_mode: host`
+    : `    ports:\n      - "${port}:9200"`;
+
+  return `#!/bin/bash
+
+# ─── SIM Agent Install Script ───────────────────────────────
+# Server : ${name}
+# Port   : ${port}${isDefaultPort ? ' (default — network_mode: host)' : ' (custom — bridge + port mapping)'}
+# Run from: ${INSTALL_DIR}
+# ────────────────────────────────────────────────────────────
+
+cd ${INSTALL_DIR}
+
+echo "📝 Writing agent.config.json..."
+cat > agent.config.json << 'CONFIGEOF'
+{
+  "node": {
+    "name": "${name}",
+    "role": "worker"
+  },
+  "features": {
+    "services": {
+      "enabled": true,
+      "watch": [
+        "ssh",
+        "docker",
+        "containerd",
+        "cron",
+        "rsyslog"
+      ]
+    }
+  }
+}
+CONFIGEOF
+
+echo "🐳 Writing docker-compose.yml..."
+cat > docker-compose.yml << 'COMPOSEEOF'
+version: "3.8"
+
+services:
+  sim-agent:
+    image: anhpv79/sim-agent:latest
+    container_name: sim-agent
+    restart: unless-stopped
+    pid: host
+${simAgentNetworking}
+    privileged: true
+    environment:
+      - AGENT_API_KEY=phamtranvietanhkhoaluantotnghiep2026
+      - AGENT_CONTAINER_NAME=sim-agent
+    volumes:
+      - ./agent.config.json:/app/config.json:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt:/opt
+      - /etc:/etc
+      - /var/log:/var/log
+      - /home:/home
+      - /root:/root
+      - /run/systemd:/run/systemd
+      - /run/dbus:/run/dbus
+      - /usr/bin/systemctl:/usr/bin/systemctl
+      - /usr/bin/journalctl:/usr/bin/journalctl
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    restart: unless-stopped
+    pid: host
+    network_mode: host
+    volumes:
+      - /:/host:ro,rslave
+    command:
+      - '--path.rootfs=/host'
+
+  watchtower:
+    image: containrrr/watchtower
+    container_name: watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_POLL_INTERVAL=120
+      - WATCHTOWER_CLEANUP=true
+      - REMOVED
+      - REPO_PASS=REMOVED
+      - DOCKER_API_VERSION=1.44
+    command: --include-stopped --include-restarting sim-agent
+COMPOSEEOF
+
+echo "🚀 Pulling and starting..."
+sudo docker compose pull
+sudo docker compose up -d
+
+echo "--------------------------------------------------"
+echo "✅ Done! Agent is running on port ${port}."
+echo "   Verify: curl http://localhost:${port}/health"
+echo ""
+echo "ℹ️  To enable service alerts, add entries to"
+echo "   ${INSTALL_DIR}/agent.config.json under"
+echo "   features.services.watch, then run:"
+echo "   sudo docker compose restart sim-agent"
+echo "--------------------------------------------------"
+`;
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function ServerFormModal({
@@ -254,6 +374,9 @@ export default function ServerFormModal({
   );
   const [testMessage, setTestMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [scriptOpen, setScriptOpen] = useState(false);
+  const [copiedStep, setCopiedStep] = useState<number | null>(null);
+  const scriptRef = useRef<HTMLDivElement>(null);
 
   // Fetch active users for the picker (edit mode only)
   const { data: usersResult, isLoading: usersLoading } = useQuery({
@@ -290,6 +413,33 @@ export default function ServerFormModal({
     setForm(prev => ({ ...prev, assignedUserIds: ids }));
   }
 
+  async function handleCopy(text: string, step: number) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopiedStep(step);
+    setTimeout(() => setCopiedStep(null), 2000);
+  }
+
+  function handleDownloadScript() {
+    const script = generateInstallScript(form.name, form.agentPort);
+    const blob = new Blob([script], { type: 'text/x-sh' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `install-sim-agent-${form.name || 'server'}.sh`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function handleTestConnection() {
     const port = parseInt(form.agentPort, 10);
     if (!form.internalIp || isNaN(port)) {
@@ -306,7 +456,7 @@ export default function ServerFormModal({
       setTestMessage('Connection successful!');
     } catch (err: any) {
       setTestStatus('error');
-      setTestMessage(err?.message ?? 'Connection failed. Check IP address and port.');
+      setTestMessage(err?.message ?? 'Connection failed. Check the IP address and port.');
     }
   }
 
@@ -476,7 +626,177 @@ export default function ServerFormModal({
                 Click "Test" to verify the connection before saving.
               </p>
             )}
+            {mode === 'create' && (
+              <p className="mt-1.5 text-[11px] font-mono text-foreground/30">
+                Agent not installed yet?{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScriptOpen(true);
+                    setTimeout(() => scriptRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+                  }}
+                  className="text-[#00ffb2]/70 hover:text-[#00ffb2] underline underline-offset-2 transition-colors"
+                >
+                  Get install script ↓
+                </button>
+              </p>
+            )}
           </div>
+
+          {/* Install Script — create mode only */}
+          {mode === 'create' && (
+            <div
+              ref={scriptRef}
+              className={`rounded-lg border overflow-hidden transition-colors ${
+                scriptOpen && testStatus === 'error'
+                  ? 'border-[#f87171]/40'
+                  : 'border-border'
+              }`}
+            >
+              {/* Header */}
+              <button
+                type="button"
+                onClick={() => setScriptOpen((o) => !o)}
+                className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-muted/50 transition-colors"
+              >
+                <Terminal size={13} className="text-[#00ffb2] flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <span className="text-xs font-mono text-foreground/75">Agent Install Script</span>
+                  {!scriptOpen && (
+                    <span className="ml-2 text-[10px] font-mono text-foreground/30">
+                      — haven't installed the agent yet?
+                    </span>
+                  )}
+                </div>
+                {scriptOpen
+                  ? <ChevronDown size={12} className="text-foreground/40 shrink-0" />
+                  : <ChevronRight size={12} className="text-foreground/40 shrink-0" />}
+              </button>
+
+              {scriptOpen && (
+                <div className="border-t border-border">
+                  {/* Intro */}
+                  <div className="px-3 py-2.5 bg-muted/30 text-[11px] font-mono text-foreground/45 leading-relaxed">
+                    SSH into <span className="text-foreground/70">{form.internalIp || 'your server'}</span> and follow
+                    the steps below to install the SIM agent. The script is pre-configured for{' '}
+                    <span className="text-[#00ffb2]">port {form.agentPort || '9200'}</span>
+                    {form.agentPort !== '9200' && form.agentPort !== ''
+                      ? ' (custom port — bridge networking will be used)'
+                      : ' (default — host networking)'}
+                    . Once done, come back here and click <span className="text-foreground/70">Test</span>.
+                  </div>
+
+                  <div className="divide-y divide-border">
+                    {/* Step 1 */}
+                    <div className="px-3 py-2.5">
+                      <p className="text-[10px] font-mono text-foreground/35 uppercase tracking-widest mb-1.5">
+                        Step 1 — Create the install directory
+                      </p>
+                      <p className="text-[10px] font-mono text-foreground/30 mb-1.5">
+                        Run this on the server to create the directory and grant write access to your user.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <code className="flex-1 text-[11px] font-mono text-[#34d399] bg-black/20 px-2 py-1.5 rounded break-all">
+                          sudo mkdir -p {INSTALL_DIR} && sudo chown $USER:$USER {INSTALL_DIR}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(`sudo mkdir -p ${INSTALL_DIR} && sudo chown $USER:$USER ${INSTALL_DIR}`, 1)}
+                          className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono shrink-0
+                            border border-border text-foreground/50 hover:text-foreground/80 transition-colors"
+                        >
+                          {copiedStep === 1
+                            ? <><CheckCircle2 size={10} className="text-[#34d399]" /> Copied</>
+                            : <><Copy size={10} /> Copy</>}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Step 2 */}
+                    <div className="px-3 py-2.5">
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] font-mono text-foreground/35 uppercase tracking-widest">
+                            Step 2 — Save the install script
+                          </p>
+                          <p className="text-[10px] font-mono text-foreground/30 mt-0.5">
+                            Copy the script below and save it as{' '}
+                            <span className="text-foreground/50">{INSTALL_DIR}/install.sh</span>{' '}
+                            on the server (e.g. using <span className="text-foreground/50">nano</span> or{' '}
+                            <span className="text-foreground/50">vim</span>).
+                          </p>
+                        </div>
+                        <div className="flex gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(generateInstallScript(form.name, form.agentPort), 2)}
+                            className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono
+                              border border-border text-foreground/50 hover:text-foreground/80 transition-colors"
+                          >
+                            {copiedStep === 2
+                              ? <><CheckCircle2 size={10} className="text-[#34d399]" /> Copied</>
+                              : <><Copy size={10} /> Copy</>}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDownloadScript}
+                            className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono
+                              border border-border text-foreground/50 hover:text-foreground/80 transition-colors"
+                          >
+                            <Download size={10} /> .sh
+                          </button>
+                        </div>
+                      </div>
+                      <pre className="text-[10px] font-mono text-foreground/55 leading-relaxed
+                        bg-black/25 px-2.5 py-2 rounded overflow-x-auto max-h-44 overflow-y-auto whitespace-pre">
+                        {generateInstallScript(form.name, form.agentPort)}
+                      </pre>
+                    </div>
+
+                    {/* Step 3 */}
+                    <div className="px-3 py-2.5">
+                      <p className="text-[10px] font-mono text-foreground/35 uppercase tracking-widest mb-1">
+                        Step 3 — Run the script
+                      </p>
+                      <p className="text-[10px] font-mono text-foreground/30 mb-1.5">
+                        This will pull the Docker images and start the agent. It may take a minute.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <code className="flex-1 text-[11px] font-mono text-[#38bdf8] bg-black/20 px-2 py-1.5 rounded">
+                          bash {INSTALL_DIR}/install.sh
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(`bash ${INSTALL_DIR}/install.sh`, 3)}
+                          className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono shrink-0
+                            border border-border text-foreground/50 hover:text-foreground/80 transition-colors"
+                        >
+                          {copiedStep === 3
+                            ? <><CheckCircle2 size={10} className="text-[#34d399]" /> Copied</>
+                            : <><Copy size={10} /> Copy</>}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Step 4 */}
+                    <div className="px-3 py-2.5 bg-muted/20">
+                      <p className="text-[10px] font-mono text-foreground/35 uppercase tracking-widest mb-1">
+                        Step 4 — Verify &amp; come back
+                      </p>
+                      <p className="text-[10px] font-mono text-foreground/40 leading-relaxed">
+                        Once the script finishes, verify the agent is running with:{' '}
+                        <code className="text-[#00ffb2]">
+                          curl http://localhost:{form.agentPort || '9200'}/health
+                        </code>
+                        <br />
+                        Then return here and click <span className="text-foreground/60">Test</span> to confirm the connection.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Public IP */}
           <div>
