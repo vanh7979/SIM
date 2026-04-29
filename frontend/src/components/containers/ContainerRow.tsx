@@ -34,12 +34,6 @@ const STATUS_CFG: Record<string, { bg: string; border: string; text: string; dot
 
 const THRESHOLDS = { cpuWarning: 40, cpuCritical: 70, memWarning: 60, memCritical: 80 };
 
-function getResourceState(value: number | undefined | null, warning: number, critical: number) {
-  if (value == null) return { color: 'color-mix(in srgb, var(--foreground) 30%, transparent)', bg: 'transparent', border: 'var(--border)' };
-  if (value >= critical) return { color: '#f87171', bg: 'rgba(248,113,113,0.1)', border: 'rgba(248,113,113,0.2)' };
-  if (value >= warning) return { color: '#fbbf24', bg: 'rgba(251,191,36,0.1)', border: 'rgba(251,191,36,0.2)' };
-  return { color: '#34d399', bg: 'rgba(52,211,153,0.1)', border: 'rgba(52,211,153,0.2)' };
-}
 
 function formatMemory(mb: number | null | undefined): string {
   if (mb == null) return '—';
