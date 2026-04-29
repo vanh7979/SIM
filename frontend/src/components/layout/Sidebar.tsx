@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { Terminal, Server, Users, ClipboardList } from "lucide-react";
+import { Terminal, Server, Users, ClipboardList, BarChart3 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 
 type NavItem = { to: string; icon: React.ReactNode; label: string };
@@ -8,8 +8,9 @@ const MAIN_NAV: NavItem[] = [
   { to: "/servers",     icon: <Server       size={15} strokeWidth={1.75} />, label: "Servers"   },
 ];
 const ADMIN_NAV: NavItem[] = [
-  { to: "/admin/users", icon: <Users        size={15} strokeWidth={1.75} />, label: "Users"     },
-  { to: "/admin/audit", icon: <ClipboardList size={15} strokeWidth={1.75} />, label: "Audit Log" },
+  { to: "/admin/users",   icon: <Users        size={15} strokeWidth={1.75} />, label: "Users"     },
+  { to: "/admin/audit",   icon: <ClipboardList size={15} strokeWidth={1.75} />, label: "Audit Log" },
+  { to: "/admin/reports", icon: <BarChart3     size={15} strokeWidth={1.75} />, label: "Reports"   },
 ];
 
 function SidebarLink({ to, icon, label }: NavItem) {

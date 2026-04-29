@@ -130,6 +130,48 @@ namespace SIM.Infrastructure.Migrations
                     b.ToTable("AuditLogs");
                 });
 
+            modelBuilder.Entity("SIM.Domain.Entities.ContainerMetric", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContainerId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ContainerName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<double>("CpuPercent")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("MemoryPercent")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("MemoryUsedMb")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("ServerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContainerName", "Timestamp")
+                        .IsDescending(false, true);
+
+                    b.HasIndex("ServerId", "Timestamp")
+                        .IsDescending(false, true);
+
+                    b.ToTable("ContainerMetrics");
+                });
+
             modelBuilder.Entity("SIM.Domain.Entities.DeployHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -333,6 +375,17 @@ namespace SIM.Infrastructure.Migrations
                     b.Navigation("Server");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SIM.Domain.Entities.ContainerMetric", b =>
+                {
+                    b.HasOne("SIM.Domain.Entities.Server", "Server")
+                        .WithMany()
+                        .HasForeignKey("ServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Server");
                 });
 
             modelBuilder.Entity("SIM.Domain.Entities.DeployHistory", b =>

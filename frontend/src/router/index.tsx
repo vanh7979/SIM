@@ -11,6 +11,7 @@ const ServerDetailPage = lazy(() => import('@/pages/ServerDetailPage'));
 const SettingsPage     = lazy(() => import('@/pages/SettingsPage'));
 const AdminUsersPage   = lazy(() => import('@/pages/admin/AdminUsersPage'));
 const AdminAuditPage   = lazy(() => import('@/pages/admin/AdminAuditPage'));
+const AdminReportsPage = lazy(() => import('@/pages/admin/AdminReportsPage'));
 
 const Fallback = () => (
   <div className="flex items-center justify-center h-screen" style={{ background: '#080808' }}>
@@ -40,8 +41,9 @@ export const router = createBrowserRouter([
           {
             element: <AdminRoute />,
             children: [
-              { path: '/admin/users',  element: S(<AdminUsersPage />) },
-              { path: '/admin/audit',  element: S(<AdminAuditPage />) },
+              { path: '/admin/users',   element: S(<AdminUsersPage />) },
+              { path: '/admin/audit',   element: S(<AdminAuditPage />) },
+              { path: '/admin/reports', element: S(<AdminReportsPage />) },
             ],
           },
         ],

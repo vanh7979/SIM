@@ -25,8 +25,9 @@ const ProcessesTab    = lazy(() => import('@/components/processes/ProcessesTab')
 const ServerWorkspace = lazy(() => import('@/components/workspace/ServerWorkspace'));
 const TerminalTab     = lazy(() => import('@/components/workspace/TerminalTab'));
 const DockerTab       = lazy(() => import('@/components/docker/DockerTab'));
+const ContainerReportTab = lazy(() => import('@/components/containers/ContainerReportTab'));
 
-type TabKey = 'overview' | 'containers' | 'services' | 'processes' | 'files' | 'terminal' | 'docker';
+type TabKey = 'overview' | 'containers' | 'services' | 'processes' | 'files' | 'terminal' | 'docker' | 'report';
 
 const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: 'overview',   label: 'Overview',   icon: <LayoutDashboard size={16} strokeWidth={1.75} /> },
@@ -36,6 +37,7 @@ const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: 'files',      label: 'Files',      icon: <FolderOpen size={16} strokeWidth={1.75} /> },
   { key: 'terminal',   label: 'Terminal',   icon: <Terminal size={16} strokeWidth={1.75} /> },
   { key: 'docker',     label: 'Docker',     icon: <Layers size={16} strokeWidth={1.75} /> },
+  { key: 'report',     label: 'Report',     icon: <BarChart2 size={16} strokeWidth={1.75} /> },
 ];
 
 /* ─── Metric fill — dynamic width via imperative DOM ─────────────────────── */
@@ -258,6 +260,7 @@ export default function ServerDetailPage() {
               <DockerTab serverId={serverId} />
             </div>
           )}
+          {activeTab === 'report' && <ContainerReportTab serverId={serverId} />}
         </Suspense>
       </div>
 

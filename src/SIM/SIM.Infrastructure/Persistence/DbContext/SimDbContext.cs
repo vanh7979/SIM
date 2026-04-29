@@ -16,6 +16,7 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<DeployHistory>        DeployHistories     => Set<DeployHistory>();
     public DbSet<UserServerPermission> UserServerPermissions => Set<UserServerPermission>();
+    public DbSet<ContainerMetric>      ContainerMetrics      => Set<ContainerMetric>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,6 +24,12 @@ public class SimDbContext : Microsoft.EntityFrameworkCore.DbContext
             .HasOne(d => d.Server)
             .WithMany()
             .HasForeignKey(d => d.ServerId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ContainerMetric>()
+            .HasOne(m => m.Server)
+            .WithMany()
+            .HasForeignKey(m => m.ServerId)
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<AuditLog>()

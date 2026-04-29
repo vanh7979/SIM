@@ -62,3 +62,30 @@ export interface JobResponse {
   data: Record<string, unknown> | null;
   error: string | null;
 }
+
+// ── Container Reports ──────────────────────────────────────────────────────
+
+export interface ContainerReportDto {
+  containerName: string;
+  serverId: string;
+  serverName: string;
+  avgCpu: number;
+  maxCpu: number;
+  avgMemory: number;
+  maxMemory: number;
+  avgMemoryMb: number;
+  maxMemoryMb: number;
+  dataPoints: number;
+}
+
+export interface ContainerTimeSeriesDto {
+  timestamp: string;
+  cpuPercent: number;
+  memoryPercent: number;
+  memoryUsedMb: number;
+}
+
+export interface ContainerReportResponse {
+  summary: ContainerReportDto[];
+  timeSeries: ContainerTimeSeriesDto[];
+}

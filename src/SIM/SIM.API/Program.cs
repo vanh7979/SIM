@@ -166,6 +166,7 @@ builder.Services.AddSingleton<IRedeployJobQueue, RedeployJobQueue>();
 builder.Services.AddSingleton<IJobStore, JobStore>();
 builder.Services.AddHostedService<AgentWorker>();
 builder.Services.AddHostedService<MonitoringWorker>();
+builder.Services.AddHostedService<MetricsCollectorWorker>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(opts =>
