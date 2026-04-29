@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/api/axiosInstance';
 import { toast } from '@/store/toastStore';
-import type { ContainerDto, ApiMessageResponse, ContainerActionParams, ContainerLogsParams, ContainerInspect, ContainerStats, RedeployJobAccepted, JobResponse } from '@/types/api.types';
+import type { ContainerDto, ApiMessageResponse, ContainerActionParams, ContainerLogsParams, ContainerInspect, RedeployJobAccepted, JobResponse } from '@/types/api.types';
 
 const CONTAINERS_KEY = (serverId: string) => ['containers', serverId];
 
@@ -43,19 +43,7 @@ export function useContainerInspect(serverId: string, containerId: string, enabl
   });
 }
 
-export function useContainerStats(serverId: string, containerId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: ['container-stats', serverId, containerId],
-    queryFn: () =>
-      axiosInstance
-        .get<ContainerStats>('/docker/containers/stats', { params: { serverId, containerId } })
-        .then(r => r.data),
-    enabled: enabled && !!serverId && !!containerId,
-    staleTime: 0,
-  });
-}
-
-function useContainerAction(action: 'start' | 'stop' | 'restart' | 'kill') {
+export function useContainerAction(action: 'start' | 'stop' | 'restart' | 'kill') {
   const qc = useQueryClient();
   const optimisticStatus: Record<string, ContainerDto['status']> = {
     start: 'running', stop: 'exited', restart: 'running', kill: 'exited',

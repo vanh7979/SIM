@@ -188,14 +188,6 @@ public class AgentClient :
         return await response.Content.ReadFromJsonAsync<DockerContainerInspectDto>(SnakeCase, ct) ?? new();
     }
 
-    public async Task<DockerContainerStatsDto> GetContainerStatsAsync(string agentUrl, string containerId, CancellationToken ct)
-    {
-        var response = await _http.GetAsync(
-            $"{agentUrl.TrimEnd('/')}/api/internal/docker/containers/{containerId}/stats", ct);
-        await EnsureSuccessAsync(response, ct);
-        return await response.Content.ReadFromJsonAsync<DockerContainerStatsDto>(SnakeCase, ct) ?? new();
-    }
-
     public async Task<AgentRedeployStartDto> StartRedeployAsync(string agentUrl, string containerName, string imageName, CancellationToken ct)
     {
         var response = await _http.PostAsJsonAsync(

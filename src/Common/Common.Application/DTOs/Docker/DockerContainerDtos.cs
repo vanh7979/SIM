@@ -47,16 +47,6 @@ public class RestartPolicyDto
     public int MaximumRetryCount { get; set; }
 }
 
-public class DockerContainerStatsDto
-{
-    public string ContainerId { get; set; } = string.Empty;
-    public string ContainerName { get; set; } = string.Empty;
-    public double CpuPercent { get; set; }
-    public double MemoryUsageMb { get; set; }
-    public double MemoryLimitMb { get; set; }
-    public double MemoryPercent { get; set; }
-}
-
 public class DockerRedeployResultDto
 {
     public string ContainerId { get; set; } = string.Empty;

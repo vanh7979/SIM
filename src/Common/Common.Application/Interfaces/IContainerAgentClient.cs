@@ -13,7 +13,6 @@ public interface IContainerAgentClient
     Task<bool> RestartContainerAsync(string agentUrl, string containerId, CancellationToken ct);
     Task<bool> KillContainerAsync(string agentUrl, string containerId, CancellationToken ct);
     Task<DockerContainerInspectDto> InspectContainerAsync(string agentUrl, string containerId, CancellationToken ct);
-    Task<DockerContainerStatsDto> GetContainerStatsAsync(string agentUrl, string containerId, CancellationToken ct);
     Task<DockerRedeployResultDto> RedeployContainerAsync(string agentUrl, string containerName, string imageName, CancellationToken ct);
     Task<AgentRedeployStartDto> StartRedeployAsync(string agentUrl, string containerName, string imageName, CancellationToken ct);
     Task<AgentJobStatusDto> GetAgentJobAsync(string agentUrl, string jobId, CancellationToken ct);

@@ -1,10 +1,10 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Play, Square, RotateCcw, FileText, Loader2,
-  Info, BarChart2, RefreshCw, Trash2, X, Copy, CheckCircle2,
+  Info, RefreshCw, Trash2, X, Copy, CheckCircle2,
 } from 'lucide-react';
 import {
-  useContainerInspect, useContainerStats,
+  useContainerInspect,
   useRedeployContainer, useDeleteContainer,
 } from '@/hooks/useContainers';
 import ConfirmModal from '@/components/ui/ConfirmModal';
@@ -70,13 +70,6 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
   const [envCopied,   setEnvCopied]     = useState(false);
   const { data: inspect, isFetching: inspectLoading } = useContainerInspect(serverId, container.id, inspectOpen || redeployOpen);
 
-  /* ── Stats popover ── */
-  const [statsOpen,  setStatsOpen]   = useState(false);
-  const statsRef                     = useRef<HTMLButtonElement>(null);
-  const [statsRect,  setStatsRect]   = useState<DOMRect | null>(null);
-  const { data: stats, isFetching: statsLoading, refetch: refetchStats } =
-    useContainerStats(serverId, container.id, statsOpen);
-
   /* ── Remove confirm ── */
   const [removeOpen,      setRemoveOpen]      = useState(false);
   const [forceRemoveOpen, setForceRemoveOpen] = useState(false);
@@ -89,11 +82,6 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
   }, [redeployOpen, inspect?.image]);
 
   /* ── Handlers ── */
-  const handleStatsClick = () => {
-    setStatsRect(statsRef.current?.getBoundingClientRect() ?? null);
-    setStatsOpen(true);
-  };
-
   const handleRedeploy = () => {
     redeployMut.mutate(
       { serverId, containerName: container.name, imageName: imageInput },
@@ -226,7 +214,7 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-center gap-1">
           <ActionBtn action="start"   title="Start"   icon={<Play      size={11} />} />
           <ActionBtn action="stop"    title="Stop"    icon={<Square    size={11} />} />
           <ActionBtn action="restart" title="Restart" icon={<RotateCcw size={11} />} />
@@ -243,12 +231,6 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
           <button type="button" className={`action-btn ${inspectOpen ? 'active' : ''}`} title="Inspect"
             onClick={() => setInspectOpen(true)}>
             <Info size={11} />
-          </button>
-
-          {/* Stats */}
-          <button type="button" ref={statsRef} className={`action-btn ${statsOpen ? 'active' : ''}`}
-            title="Stats" onClick={handleStatsClick}>
-            <BarChart2 size={11} />
           </button>
 
           {/* Redeploy */}
@@ -412,61 +394,6 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
                 </>
               )}
             </div>
-          </div>
-        </>
-      )}
-
-      {/* ── Stats Popover ────────────────────────────────── */}
-      {statsOpen && statsRect && (
-        <>
-          <div style={{ position: 'fixed', inset: 0, zIndex: 55 }} onClick={() => setStatsOpen(false)} />
-          <div className="stats-popover" style={{
-            top: Math.min(statsRect.bottom + 8, window.innerHeight - 220),
-            left: Math.max(8, statsRect.left - 220),
-          }}>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-foreground/50" style={{ fontSize: 11, fontFamily: 'ui-monospace,monospace', fontWeight: 600 }}>
-                {container.name}
-              </span>
-              <div className="flex items-center gap-1">
-                <button type="button" className="action-btn" style={{ width: 24, height: 24 }}
-                  title="Refresh" onClick={() => refetchStats()}>
-                  <RefreshCw size={10} style={{ animation: statsLoading ? 'spin 1s linear infinite' : 'none' }} />
-                </button>
-                <button type="button" className="action-btn" style={{ width: 24, height: 24 }}
-                  title="Close" onClick={() => setStatsOpen(false)}>
-                  <X size={10} />
-                </button>
-              </div>
-            </div>
-
-            {statsLoading && !stats && (
-              <div className="flex items-center justify-center" style={{ height: 80 }}>
-                <Loader2 size={18} style={{ animation: 'spin 1s linear infinite', color: 'color-mix(in srgb, var(--foreground) 30%, transparent)' }} />
-              </div>
-            )}
-
-            {stats && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                {/* CPU */}
-                <div>
-                  <p className="stats-label">CPU</p>
-                  <p className="stats-value">{stats.cpuPercent.toFixed(1)}%</p>
-                  <div className="progress-track">
-                    <div className="progress-fill" style={{ width: `${Math.min(stats.cpuPercent, 100)}%`, background: '#38bdf8' }} />
-                  </div>
-                </div>
-                {/* RAM */}
-                <div>
-                  <p className="stats-label">Memory</p>
-                  <p className="stats-value">{stats.memoryUsageMb.toFixed(0)} MB</p>
-                  <p className="stats-sub">of {stats.memoryLimitMb.toFixed(0)} MB — {stats.memoryPercent.toFixed(1)}%</p>
-                  <div className="progress-track">
-                    <div className="progress-fill" style={{ width: `${Math.min(stats.memoryPercent, 100)}%`, background: '#a78bfa' }} />
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </>
       )}

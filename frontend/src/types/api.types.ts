@@ -43,15 +43,6 @@ export interface ContainerInspect {
   networks: string[];
 }
 
-export interface ContainerStats {
-  containerId: string;
-  containerName: string;
-  cpuPercent: number;
-  memoryUsageMb: number;
-  memoryLimitMb: number;
-  memoryPercent: number;
-}
-
 export interface RedeployResult {
   containerId: string;
   containerName: string;

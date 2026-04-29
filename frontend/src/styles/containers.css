@@ -25,7 +25,7 @@
 /* ── Container rows — 5-column layout ─────────────────── */
 .container-row {
   display: grid;
-  grid-template-columns: minmax(0,2fr) 110px 80px 100px 1fr;
+  grid-template-columns: minmax(0,2fr) 110px 80px 100px auto;
   align-items: center; padding: 0 16px; height: 48px;
   border-bottom: 1px solid var(--border);
   transition: background 0.12s; animation: fadeUp 0.25s ease both;
@@ -44,7 +44,7 @@
 
 .table-header {
   display: grid;
-  grid-template-columns: minmax(0,2fr) 110px 80px 100px 1fr;
+  grid-template-columns: minmax(0,2fr) 110px 80px 100px auto;
   padding: 0 16px; height: 36px; align-items: center;
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--foreground) 2%, transparent);
@@ -195,34 +195,6 @@
 }
 .env-item .env-key { color: #38bdf8; }
 .env-item .env-val { color: color-mix(in srgb, var(--foreground) 60%, transparent); }
-
-/* ── Stats popover ────────────────────────────────────── */
-.stats-popover {
-  position: fixed; z-index: 60;
-  background: var(--card); border: 1px solid var(--border);
-  border-radius: 12px; padding: 16px;
-  width: 260px; box-shadow: 0 12px 32px rgba(0,0,0,0.18);
-  animation: fadeUp 0.15s ease;
-}
-.stats-label {
-  font-size: 10px; font-family: ui-monospace,monospace;
-  color: color-mix(in srgb, var(--foreground) 40%, transparent); margin-bottom: 4px;
-}
-.stats-value {
-  font-size: 18px; font-family: ui-monospace,monospace;
-  font-weight: 600; color: color-mix(in srgb, var(--foreground) 85%, transparent);
-}
-.stats-sub {
-  font-size: 10px; font-family: ui-monospace,monospace;
-  color: color-mix(in srgb, var(--foreground) 35%, transparent); margin-top: 2px;
-}
-.progress-track {
-  height: 4px; border-radius: 4px; overflow: hidden;
-  background: color-mix(in srgb, var(--foreground) 8%, transparent); margin-top: 6px;
-}
-.progress-fill {
-  height: 100%; border-radius: 4px; transition: width 0.4s ease;
-}
 
 /* ── Inline dialog (redeploy / force-remove) ─────────── */
 .inline-dialog-overlay {

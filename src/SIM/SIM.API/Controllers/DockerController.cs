@@ -7,7 +7,6 @@ using SIM.Application.UseCases.Docker.Compose.Queries.GetComposeServices;
 using SIM.Application.UseCases.Docker.Compose.Queries.GetDeployHistory;
 using SIM.Application.UseCases.Docker.Containers.Commands.DeleteContainer;
 using SIM.Application.UseCases.Docker.Containers.Commands.RedeployContainer;
-using SIM.Application.UseCases.Docker.Containers.Queries.GetContainerStats;
 using SIM.Application.UseCases.Docker.Containers.Queries.InspectContainer;
 using SIM.Application.UseCases.Docker.Images.Commands.DeleteDockerImage;
 using SIM.Application.UseCases.Docker.Images.Commands.PullDockerImage;
@@ -77,20 +76,6 @@ public class DockerController : ControllerBase
         CancellationToken ct)
     {
         var result = await _sender.Send(new InspectContainerQuery
-        {
-            ServerId    = serverId,
-            ContainerId = containerId,
-        }, ct);
-        return Ok(result);
-    }
-
-    [HttpGet("containers/stats")]
-    public async Task<IActionResult> GetContainerStats(
-        [FromQuery] Guid serverId,
-        [FromQuery] string containerId,
-        CancellationToken ct)
-    {
-        var result = await _sender.Send(new GetContainerStatsQuery
         {
             ServerId    = serverId,
             ContainerId = containerId,
