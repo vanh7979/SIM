@@ -101,11 +101,14 @@ public class GetContainerReportQueryHandler
 
     private static TimeSpan ParseRange(string range) => range.ToLowerInvariant() switch
     {
-        "1h" => TimeSpan.FromHours(1),
-        "6h" => TimeSpan.FromHours(6),
+        "5m"  => TimeSpan.FromMinutes(5),
+        "15m" => TimeSpan.FromMinutes(15),
+        "30m" => TimeSpan.FromMinutes(30),
+        "1h"  => TimeSpan.FromHours(1),
+        "6h"  => TimeSpan.FromHours(6),
         "24h" => TimeSpan.FromHours(24),
-        "7d" => TimeSpan.FromDays(7),
+        "7d"  => TimeSpan.FromDays(7),
         "14d" => TimeSpan.FromDays(14),
-        _ => TimeSpan.FromHours(24),
+        _     => TimeSpan.FromHours(24),
     };
 }

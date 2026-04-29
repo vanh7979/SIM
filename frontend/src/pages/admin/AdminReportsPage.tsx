@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Loader2, BarChart3, TrendingUp, Clock, ArrowUpDown } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Loader2, BarChart3, TrendingUp, Clock, ArrowUpDown, Search } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, LineChart, Line, Legend,
@@ -8,12 +8,14 @@ import { useContainerReport } from '@/hooks/useReports';
 import { useUiStore, resolveTheme } from '@/store/uiStore';
 import type { ContainerReportDto } from '@/types/api.types';
 
-const RANGES = ['1h', '6h', '24h', '7d', '14d'] as const;
+const RANGES = ['5m', '15m', '30m', '1h', '6h', '24h', '7d', '14d'] as const;
 type Range = (typeof RANGES)[number];
 type SortBy = 'cpu' | 'memory';
 
 const RANGE_LABELS: Record<Range, string> = {
-  '1h': '1 Hour', '6h': '6 Hours', '24h': '24 Hours', '7d': '7 Days', '14d': '14 Days',
+  '5m': 'Last 5 min', '15m': 'Last 15 min', '30m': 'Last 30 min',
+  '1h': 'Last 1 hour', '6h': 'Last 6 hours', '24h': 'Last 24 hours',
+  '7d': 'Last 7 days', '14d': 'Last 14 days',
 };
 
 const chartColors = {
@@ -41,22 +43,16 @@ function chartTokens(isDark: boolean) {
 
 function RangeSelector({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
   return (
-    <div className="flex gap-1">
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value as Range)}
+      className="px-2.5 py-1.5 rounded-md text-xs font-mono bg-card border border-border
+        text-foreground/70 hover:text-foreground/90 outline-none cursor-pointer transition-colors"
+    >
       {RANGES.map((r) => (
-        <button
-          type="button"
-          key={r}
-          onClick={() => onChange(r)}
-          className={`px-3 py-1.5 rounded-md text-xs font-mono transition-colors ${
-            value === r
-              ? 'bg-sidebar-primary/15 text-sidebar-primary border border-sidebar-primary/30'
-              : 'text-foreground/50 hover:text-foreground/75 border border-transparent hover:border-border'
-          }`}
-        >
-          {RANGE_LABELS[r]}
-        </button>
+        <option key={r} value={r}>{RANGE_LABELS[r]}</option>
       ))}
-    </div>
+    </select>
   );
 }
 
@@ -180,10 +176,16 @@ function TimeSeriesChart({
 export default function AdminReportsPage() {
   const [range, setRange] = useState<Range>('24h');
   const [sort, setSort] = useState<SortBy>('cpu');
+  const [search, setSearch] = useState('');
   const [selectedContainer, setSelectedContainer] = useState<ContainerReportDto | null>(null);
 
-  const { data, isLoading } = useContainerReport({ range, sort, top: 20 });
+  const { data, isLoading } = useContainerReport({ range, sort, top: 500 });
   const summary = data?.summary ?? [];
+
+  const filtered = useMemo(
+    () => summary.filter((r) => r.containerName.toLowerCase().includes(search.toLowerCase())),
+    [summary, search],
+  );
 
   return (
     <div className="p-6 space-y-6 overflow-y-auto h-[calc(100vh-56px)]">
@@ -204,6 +206,16 @@ export default function AdminReportsPage() {
             <ArrowUpDown size={12} />
             Sort: {sort === 'cpu' ? 'CPU' : 'Memory'}
           </button>
+          <div className="relative">
+            <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/30" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search containers..."
+              className="h-8 w-48 pl-7 pr-3 text-xs font-mono rounded-md border border-border
+                bg-transparent text-foreground/75 placeholder:text-foreground/30 outline-none"
+            />
+          </div>
         </div>
       </div>
 
@@ -215,8 +227,8 @@ export default function AdminReportsPage() {
         <>
           {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <TopChart data={summary} dataKey="avgCpu" color={chartColors.cpu} label="Top CPU Consumers (avg %)" />
-            <TopChart data={summary} dataKey="avgMemory" color={chartColors.memory} label="Top Memory Consumers (avg %)" />
+            <TopChart data={filtered} dataKey="avgCpu" color={chartColors.cpu} label="Top CPU Consumers (avg %)" />
+            <TopChart data={filtered} dataKey="avgMemory" color={chartColors.memory} label="Top Memory Consumers (avg %)" />
           </div>
 
           {/* Detail Table */}
@@ -224,7 +236,7 @@ export default function AdminReportsPage() {
             <div className="px-4 py-3 border-b border-border flex items-center gap-2">
               <TrendingUp size={14} className="text-foreground/40" />
               <span className="text-sm font-mono text-foreground/60">Detailed Breakdown</span>
-              <span className="text-xs font-mono text-foreground/30 ml-auto">{summary.length} containers</span>
+              <span className="text-xs font-mono text-foreground/30 ml-auto">{filtered.length} containers</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -241,7 +253,7 @@ export default function AdminReportsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {summary.map((row) => (
+                  {filtered.map((row) => (
                     <tr
                       key={`${row.serverId}-${row.containerName}`}
                       onClick={() => setSelectedContainer(
@@ -265,7 +277,7 @@ export default function AdminReportsPage() {
                       <td className="px-4 py-2 text-right font-mono text-foreground/40">{(row.dataPoints / 12).toFixed(1)}h</td>
                     </tr>
                   ))}
-                  {summary.length === 0 && (
+                  {filtered.length === 0 && (
                     <tr>
                       <td colSpan={8} className="px-4 py-12 text-center text-foreground/40 text-sm">
                         <Clock size={20} className="mx-auto mb-2 opacity-40" />

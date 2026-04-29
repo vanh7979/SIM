@@ -196,34 +196,32 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
 
         {/* CPU */}
         <div className="flex items-center">
-          {(() => {
-            const cpuState = getResourceState(container.cpuPercent, THRESHOLDS.cpuWarning, THRESHOLDS.cpuCritical);
-            return (
-              <span
-                className="resource-badge"
-                style={{ color: cpuState.color, background: cpuState.bg, borderColor: cpuState.border }}
-                title={`CPU: ${container.cpuPercent?.toFixed(1) ?? '—'}%`}
-              >
-                {container.cpuPercent != null ? `${container.cpuPercent.toFixed(1)}%` : '—'}
-              </span>
-            );
-          })()}
+          <span
+            className="text-xs font-mono"
+            style={{
+              color: container.cpuPercent == null
+                ? 'color-mix(in srgb, var(--foreground) 25%, transparent)'
+                : container.cpuPercent >= THRESHOLDS.cpuCritical ? '#f87171' : '#38bdf8',
+            }}
+            title={`CPU: ${container.cpuPercent?.toFixed(1) ?? '—'}%`}
+          >
+            {container.cpuPercent != null ? `${container.cpuPercent.toFixed(1)}%` : '—'}
+          </span>
         </div>
 
         {/* Memory */}
         <div className="flex items-center">
-          {(() => {
-            const memState = getResourceState(container.memoryPercent, THRESHOLDS.memWarning, THRESHOLDS.memCritical);
-            return (
-              <span
-                className="resource-badge"
-                style={{ color: memState.color, background: memState.bg, borderColor: memState.border }}
-                title={`Memory: ${formatMemory(container.memoryUsedMb)} / ${formatMemory(container.memoryLimitMb)}`}
-              >
-                {formatMemory(container.memoryUsedMb)}
-              </span>
-            );
-          })()}
+          <span
+            className="text-xs font-mono"
+            style={{
+              color: container.memoryPercent == null
+                ? 'color-mix(in srgb, var(--foreground) 25%, transparent)'
+                : container.memoryPercent >= THRESHOLDS.memCritical ? '#f87171' : '#fb923c',
+            }}
+            title={`Memory: ${formatMemory(container.memoryUsedMb)} / ${formatMemory(container.memoryLimitMb)}`}
+          >
+            {formatMemory(container.memoryUsedMb)}
+          </span>
         </div>
 
         {/* Actions */}

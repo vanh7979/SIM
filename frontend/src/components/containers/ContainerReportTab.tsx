@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Loader2, Clock, ArrowUpDown, TrendingUp } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Loader2, Clock, ArrowUpDown, TrendingUp, Search } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, LineChart, Line, Legend,
@@ -8,12 +8,14 @@ import { useContainerReport } from '@/hooks/useReports';
 import { useUiStore, resolveTheme } from '@/store/uiStore';
 import type { ContainerReportDto } from '@/types/api.types';
 
-const RANGES = ['1h', '6h', '24h', '7d', '14d'] as const;
+const RANGES = ['5m', '15m', '30m', '1h', '6h', '24h', '7d', '14d'] as const;
 type Range = (typeof RANGES)[number];
 type SortBy = 'cpu' | 'memory';
 
 const RANGE_LABELS: Record<Range, string> = {
-  '1h': '1H', '6h': '6H', '24h': '24H', '7d': '7D', '14d': '14D',
+  '5m': 'Last 5 min', '15m': 'Last 15 min', '30m': 'Last 30 min',
+  '1h': 'Last 1 hour', '6h': 'Last 6 hours', '24h': 'Last 24 hours',
+  '7d': 'Last 7 days', '14d': 'Last 14 days',
 };
 
 const colors = { cpu: '#38bdf8', memory: '#a78bfa', memoryMb: '#fb923c' };
@@ -168,10 +170,16 @@ function TimeSeriesPanel({
 export default function ContainerReportTab({ serverId }: { serverId: string }) {
   const [range, setRange] = useState<Range>('24h');
   const [sort, setSort] = useState<SortBy>('cpu');
+  const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<ContainerReportDto | null>(null);
 
-  const { data, isLoading } = useContainerReport({ serverId, range, sort, top: 30 });
+  const { data, isLoading } = useContainerReport({ serverId, range, sort, top: 500 });
   const summary = data?.summary ?? [];
+
+  const filtered = useMemo(
+    () => summary.filter((r) => r.containerName.toLowerCase().includes(search.toLowerCase())),
+    [summary, search],
+  );
 
   const handleSelect = (row: ContainerReportDto) =>
     setSelected((prev) =>
@@ -181,23 +189,17 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
   return (
     <div className="p-5 space-y-5 overflow-y-auto h-full">
       {/* Controls */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex gap-1">
+      <div className="flex items-center gap-2 flex-wrap">
+        <select
+          value={range}
+          onChange={(e) => { setRange(e.target.value as Range); setSelected(null); }}
+          className="px-2.5 py-1 rounded text-xs font-mono bg-card border border-border
+            text-foreground/70 hover:text-foreground/90 outline-none cursor-pointer transition-colors"
+        >
           {RANGES.map((r) => (
-            <button
-              type="button"
-              key={r}
-              onClick={() => { setRange(r); setSelected(null); }}
-              className={`px-2.5 py-1 rounded text-xs font-mono transition-colors ${
-                range === r
-                  ? 'bg-sidebar-primary/15 text-sidebar-primary border border-sidebar-primary/30'
-                  : 'text-foreground/50 hover:text-foreground/75 border border-transparent'
-              }`}
-            >
-              {RANGE_LABELS[r]}
-            </button>
+            <option key={r} value={r}>{RANGE_LABELS[r]}</option>
           ))}
-        </div>
+        </select>
         <button
           type="button"
           onClick={() => setSort(sort === 'cpu' ? 'memory' : 'cpu')}
@@ -207,6 +209,16 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
           <ArrowUpDown size={11} />
           {sort === 'cpu' ? 'CPU' : 'Mem'}
         </button>
+        <div className="relative ml-auto">
+          <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/30" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search containers..."
+            className="h-7 w-44 pl-7 pr-3 text-xs font-mono rounded border border-border
+              bg-transparent text-foreground/75 placeholder:text-foreground/30 outline-none"
+          />
+        </div>
       </div>
 
       {isLoading ? (
@@ -218,14 +230,14 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
           {/* Bar charts */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <TopBar
-              data={summary}
+              data={filtered}
               dataKey="avgCpu"
               color={colors.cpu}
               label="Top CPU (avg %)"
               onSelect={handleSelect}
             />
             <TopBar
-              data={summary}
+              data={filtered}
               dataKey="avgMemory"
               color={colors.memory}
               label="Top Memory (avg %)"
@@ -238,7 +250,7 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
             <div className="px-4 py-2.5 border-b border-border flex items-center gap-2">
               <TrendingUp size={13} className="text-foreground/35" />
               <span className="text-xs font-mono text-foreground/50">Breakdown</span>
-              <span className="text-xs font-mono text-foreground/30 ml-auto">{summary.length} containers</span>
+              <span className="text-xs font-mono text-foreground/30 ml-auto">{filtered.length} containers</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -254,7 +266,7 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {summary.map((row) => (
+                  {filtered.map((row) => (
                     <tr
                       key={row.containerName}
                       onClick={() => handleSelect(row)}
@@ -273,7 +285,7 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
                       <td className="px-4 py-2 text-right font-mono text-foreground/40">{(row.dataPoints / 12).toFixed(1)}h</td>
                     </tr>
                   ))}
-                  {summary.length === 0 && (
+                  {filtered.length === 0 && (
                     <tr>
                       <td colSpan={7} className="px-4 py-10 text-center text-foreground/40 text-xs">
                         <Clock size={18} className="mx-auto mb-2 opacity-40" />
