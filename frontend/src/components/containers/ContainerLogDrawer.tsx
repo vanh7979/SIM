@@ -23,8 +23,20 @@ export default function ContainerLogDrawer({ serverId, container, onClose }: Pro
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [rawLogs]);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(rawLogs);
-    toast.success('Logs copied to clipboard');
+    try {
+      await navigator.clipboard.writeText(rawLogs);
+      toast.success('Copied to clipboard');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = rawLogs;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast.success('Copied to clipboard');
+    }
   };
 
   const handleExport = () => {

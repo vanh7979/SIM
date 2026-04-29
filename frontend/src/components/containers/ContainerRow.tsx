@@ -128,7 +128,20 @@ export default function ContainerRow({ serverId, container, pendingAction, onAct
 
   const handleCopyEnv = async () => {
     if (!inspect?.env) return;
-    await navigator.clipboard.writeText(inspect.env.join('\n'));
+    const text = inspect.env.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    toast.success('Copied to clipboard');
     setEnvCopied(true);
     setTimeout(() => setEnvCopied(false), 2000);
   };
