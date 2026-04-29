@@ -25,7 +25,7 @@
 /* ── Container rows — 5-column layout ─────────────────── */
 .container-row {
   display: grid;
-  grid-template-columns: minmax(0,2fr) 110px 80px 100px auto;
+  grid-template-columns: 1fr 110px 80px 100px 270px;
   align-items: center; padding: 0 16px; height: 48px;
   border-bottom: 1px solid var(--border);
   transition: background 0.12s; animation: fadeUp 0.25s ease both;
@@ -44,7 +44,7 @@
 
 .table-header {
   display: grid;
-  grid-template-columns: minmax(0,2fr) 110px 80px 100px auto;
+  grid-template-columns: 1fr 110px 80px 100px 270px;
   padding: 0 16px; height: 36px; align-items: center;
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--foreground) 2%, transparent);
