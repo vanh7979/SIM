@@ -69,17 +69,25 @@ public class GetGpuRealtimeQueryHandler
             if (braceEnd < 0) continue;
             var labelStr = line["agent_gpu_container_memory_used_mb{".Length..braceEnd];
             string? containerId = null;
+            string? containerName = null;
             foreach (var pair in labelStr.Split(','))
             {
                 var eq = pair.IndexOf('=');
                 if (eq <= 0) continue;
-                if (pair[..eq] == "container_id") containerId = pair[(eq + 1)..].Trim('"');
+                var k = pair[..eq];
+                var v = pair[(eq + 1)..].Trim('"');
+                if (k == "container_id")   containerId   = v;
+                else if (k == "container_name") containerName = v;
             }
-            if (string.IsNullOrEmpty(containerId) || containerId == "host") continue;
+            if (string.IsNullOrEmpty(containerId)) continue;
             var valueStr = line[(braceEnd + 1)..].Trim();
             if (!double.TryParse(valueStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)) continue;
-            var name = idToName.TryGetValue(containerId, out var resolved) ? resolved : containerId;
-            result.Add(new GpuContainerRealtimeDto { ContainerName = name, GpuMemoryUsedMb = Math.Round(value, 1) });
+
+            string displayName = containerId == "host"
+                ? $"host: {containerName ?? "unknown"}"
+                : idToName.TryGetValue(containerId, out var resolved) ? resolved : containerId;
+
+            result.Add(new GpuContainerRealtimeDto { ContainerName = displayName, GpuMemoryUsedMb = Math.Round(value, 1) });
         }
         return result.OrderByDescending(c => c.GpuMemoryUsedMb).ToList();
     }

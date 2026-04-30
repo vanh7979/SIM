@@ -101,7 +101,7 @@ function RealtimeContainerTable({ data }: { data: { containerName: string; gpuMe
     <div className="rounded-xl border border-border bg-card overflow-hidden">
       <div className="px-4 py-2.5 border-b border-border flex items-center gap-2">
         <MemoryStick size={13} className="text-foreground/35" />
-        <span className="text-xs font-mono text-foreground/50">Per-Container VRAM (live)</span>
+        <span className="text-xs font-mono text-foreground/50">VRAM by process (live)</span>
         <span className="text-xs font-mono text-foreground/25 ml-auto">updates every 10s</span>
       </div>
       {data.length === 0 ? (
@@ -113,17 +113,27 @@ function RealtimeContainerTable({ data }: { data: { containerName: string; gpuMe
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-foreground/40 text-xs font-mono">
-                <th className="text-left px-4 py-2 font-medium">Container</th>
+                <th className="text-left px-4 py-2 font-medium">Process / Container</th>
                 <th className="text-right px-4 py-2 font-medium">VRAM Used</th>
               </tr>
             </thead>
             <tbody>
-              {data.map((row) => (
-                <tr key={row.containerName} className="border-b border-border/50 text-xs hover:bg-foreground/[5%] transition-colors">
-                  <td className="px-4 py-2 font-mono text-foreground/80">{row.containerName}</td>
-                  <td className="px-4 py-2 text-right font-mono text-[#a78bfa]">{formatMb(row.gpuMemoryUsedMb)}</td>
-                </tr>
-              ))}
+              {data.map((row) => {
+                const isHost = row.containerName.startsWith('host: ');
+                const displayName = isHost ? row.containerName.slice(6) : row.containerName;
+                return (
+                  <tr key={row.containerName} className="border-b border-border/50 text-xs hover:bg-foreground/[5%] transition-colors">
+                    <td className="px-4 py-2 font-mono text-foreground/80 flex items-center gap-2">
+                      {displayName}
+                      {isHost
+                        ? <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/10 text-amber-500 border border-amber-500/20">process</span>
+                        : <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-sky-500/10 text-sky-400 border border-sky-500/20">container</span>
+                      }
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono text-[#a78bfa]">{formatMb(row.gpuMemoryUsedMb)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -163,7 +173,7 @@ function DailyReportSection({ serverId }: { serverId: string }) {
     <div className="rounded-xl border border-border bg-card overflow-hidden">
       <div className="px-4 py-2.5 border-b border-border flex items-center gap-2">
         <MemoryStick size={13} className="text-foreground/35" />
-        <span className="text-xs font-mono text-foreground/50">VRAM history — per container (avg)</span>
+        <span className="text-xs font-mono text-foreground/50">VRAM history — per process (avg)</span>
         <select
           value={range}
           onChange={(e) => setRange(e.target.value as Range)}
@@ -226,9 +236,21 @@ function DailyReportSection({ serverId }: { serverId: string }) {
               <thead>
                 <tr className="border-b border-border text-foreground/40">
                   <th className="text-left py-1.5 pr-4 font-medium">Date</th>
-                  {containers.map((c) => (
-                    <th key={c} className="text-right py-1.5 px-2 font-medium">{c}</th>
-                  ))}
+                  {containers.map((c) => {
+                    const isHost = c.startsWith('host:');
+                    const label = isHost ? c.slice(5) : c;
+                    return (
+                      <th key={c} className="text-right py-1.5 px-2 font-medium">
+                        <span className="flex items-center justify-end gap-1">
+                          {label}
+                          {isHost
+                            ? <span className="px-1 py-0 rounded text-[9px] bg-amber-500/10 text-amber-500 border border-amber-500/20">proc</span>
+                            : <span className="px-1 py-0 rounded text-[9px] bg-sky-500/10 text-sky-400 border border-sky-500/20">ctr</span>
+                          }
+                        </span>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>

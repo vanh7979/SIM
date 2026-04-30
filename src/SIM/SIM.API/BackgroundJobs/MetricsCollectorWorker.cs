@@ -64,23 +64,25 @@ public class MetricsCollectorWorker : BackgroundService
                 var metricsTask = agentClient.GetMetricsTextAsync(server.AgentUrl, ct);
 
                 var containers = await containersTask;
-                var gpuMap = ParseGpuContainerMemory(await metricsTask);
+                var (containerGpuMap, hostGpuMap) = ParseGpuContainerMemory(await metricsTask);
 
                 var running = containers
                     .Where(c => c.Status.Contains("running", StringComparison.OrdinalIgnoreCase))
                     .ToList();
 
-                return running
+                var matchedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var containerMetrics = running
                     .Where(c => c.CpuPercent.HasValue || c.MemoryPercent.HasValue)
                     .Select(c =>
                     {
                         var name = c.Name.TrimStart('/');
                         var shortId = c.Id.Length > 12 ? c.Id[..12] : c.Id;
-                        gpuMap.TryGetValue(shortId, out var gpuMem);
+                        matchedIds.Add(shortId);
+                        containerGpuMap.TryGetValue(shortId, out var gpuMem);
                         return new ContainerMetric
                         {
                             ServerId = server.Id,
-                            ContainerId = c.Id.Length > 12 ? c.Id[..12] : c.Id,
+                            ContainerId = shortId,
                             ContainerName = name,
                             CpuPercent = c.CpuPercent ?? 0,
                             MemoryPercent = c.MemoryPercent ?? 0,
@@ -90,6 +92,23 @@ public class MetricsCollectorWorker : BackgroundService
                         };
                     })
                     .ToList();
+
+                // Host (non-container) GPU processes
+                var hostMetrics = hostGpuMap
+                    .Where(kv => kv.Value > 0)
+                    .Select(kv => new ContainerMetric
+                    {
+                        ServerId = server.Id,
+                        ContainerId = "host",
+                        ContainerName = kv.Key,
+                        CpuPercent = 0,
+                        MemoryPercent = 0,
+                        MemoryUsedMb = 0,
+                        GpuMemoryUsedMb = kv.Value,
+                        Timestamp = timestamp,
+                    });
+
+                return containerMetrics.Concat(hostMetrics).ToList();
             }
             catch (Exception ex)
             {
@@ -125,38 +144,44 @@ public class MetricsCollectorWorker : BackgroundService
             _logger.LogInformation("MetricsCollector: purged {Count} rows older than {Days}d", deleted, RetentionPeriod.TotalDays);
     }
 
-    internal static Dictionary<string, double> ParseGpuContainerMemory(string metricsText)
+    internal static (Dictionary<string, double> byContainerId, Dictionary<string, double> byHostName)
+        ParseGpuContainerMemory(string metricsText)
     {
-        var result = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        var byId   = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        var byHost = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var line in metricsText.Split('\n'))
         {
-            if (!line.StartsWith("agent_gpu_container_memory_used_mb{"))
-                continue;
+            if (!line.StartsWith("agent_gpu_container_memory_used_mb{")) continue;
 
             var braceEnd = line.IndexOf('}');
             if (braceEnd < 0) continue;
 
             var labelStr = line["agent_gpu_container_memory_used_mb{".Length..braceEnd];
+            string? containerId = null;
             string? containerName = null;
-            double value = 0;
 
             foreach (var pair in labelStr.Split(','))
             {
                 var eqIdx = pair.IndexOf('=');
                 if (eqIdx <= 0) continue;
-                var key = pair[..eqIdx];
-                var val = pair[(eqIdx + 1)..].Trim('"');
-                if (key == "container_id") containerName = val;
+                var k = pair[..eqIdx];
+                var v = pair[(eqIdx + 1)..].Trim('"');
+                if (k == "container_id")   containerId   = v;
+                else if (k == "container_name") containerName = v;
             }
 
             var valueStr = line[(braceEnd + 1)..].Trim();
-            double.TryParse(valueStr, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+            if (!double.TryParse(valueStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)) continue;
 
-            if (!string.IsNullOrEmpty(containerName))
-                result[containerName] = value;
+            if (string.IsNullOrEmpty(containerId)) continue;
+
+            if (containerId == "host")
+                byHost[$"host:{containerName ?? "unknown"}"] = value;
+            else
+                byId[containerId] = value;
         }
 
-        return result;
+        return (byId, byHost);
     }
 }
