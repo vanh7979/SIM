@@ -151,7 +151,7 @@ function DailyReportSection({ serverId }: { serverId: string }) {
   const isMultiDay = ['7d', '14d'].includes(range);
   const chartData = Array.from(dateMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, vals]) => ({ date: isMultiDay ? date.slice(5) : date, ...vals }));
+    .map(([date, vals]): Record<string, unknown> => ({ date: isMultiDay ? date.slice(5) : date, ...vals }));
 
   const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
   const tickColor = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.45)';
