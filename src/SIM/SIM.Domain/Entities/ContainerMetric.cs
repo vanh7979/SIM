@@ -21,6 +21,7 @@ public class ContainerMetric
     public double CpuPercent { get; init; }
     public double MemoryPercent { get; init; }
     public double MemoryUsedMb { get; init; }
+    public double GpuMemoryUsedMb { get; init; }
 
     public DateTimeOffset Timestamp { get; init; } = DateTimeOffset.UtcNow;
 }

@@ -3,6 +3,7 @@ import time
 from fastapi import APIRouter, Response
 
 from app.core.config import CONFIG
+from app.services.gpu_service import GpuService
 from app.services.system import (
     count_ssh_login_failures,
     extract_process_name,
@@ -28,6 +29,8 @@ from app.services.system import (
 )
 
 router = APIRouter()
+
+_gpu_svc = GpuService()
 
 _cache = {
     "data": "",
@@ -297,7 +300,75 @@ def generate_metrics() -> list[str]:
         f"agent_systemd_failed_units_total {get_systemd_failed_units()}",
     ]
 
-    # ── 11. SELF-TELEMETRY ────────────────────────────────────────────────────
+    # ── 11. GPU METRICS ────────────────────────────────────────────────────────
+    if _gpu_svc.is_available():
+        gpu_info = _gpu_svc.get_gpu_info()
+        gpu_containers = _gpu_svc.get_gpu_container_usage()
+
+        lines += [
+            "# HELP agent_gpu_count Number of GPUs detected",
+            "# TYPE agent_gpu_count gauge",
+            f"agent_gpu_count {len(gpu_info)}",
+        ]
+
+        lines += [
+            "# HELP agent_gpu_utilization_percent GPU utilization percentage",
+            "# TYPE agent_gpu_utilization_percent gauge",
+        ]
+        for g in gpu_info:
+            lines.append(_m("agent_gpu_utilization_percent", {"gpu": str(g["index"]), "gpu_name": g["name"]}, g["utilization_percent"]))
+
+        lines += [
+            "# HELP agent_gpu_memory_total_mb GPU total memory in MB",
+            "# TYPE agent_gpu_memory_total_mb gauge",
+        ]
+        for g in gpu_info:
+            lines.append(_m("agent_gpu_memory_total_mb", {"gpu": str(g["index"]), "gpu_name": g["name"]}, g["memory_total_mb"]))
+
+        lines += [
+            "# HELP agent_gpu_memory_used_mb GPU used memory in MB",
+            "# TYPE agent_gpu_memory_used_mb gauge",
+        ]
+        for g in gpu_info:
+            lines.append(_m("agent_gpu_memory_used_mb", {"gpu": str(g["index"]), "gpu_name": g["name"]}, g["memory_used_mb"]))
+
+        lines += [
+            "# HELP agent_gpu_temperature_celsius GPU temperature in Celsius",
+            "# TYPE agent_gpu_temperature_celsius gauge",
+        ]
+        for g in gpu_info:
+            lines.append(_m("agent_gpu_temperature_celsius", {"gpu": str(g["index"]), "gpu_name": g["name"]}, g["temperature_celsius"]))
+
+        lines += [
+            "# HELP agent_gpu_power_draw_watts GPU power draw in watts",
+            "# TYPE agent_gpu_power_draw_watts gauge",
+        ]
+        for g in gpu_info:
+            lines.append(_m("agent_gpu_power_draw_watts", {"gpu": str(g["index"]), "gpu_name": g["name"]}, g["power_draw_watts"]))
+
+        lines += [
+            "# HELP agent_gpu_power_limit_watts GPU power limit in watts",
+            "# TYPE agent_gpu_power_limit_watts gauge",
+        ]
+        for g in gpu_info:
+            lines.append(_m("agent_gpu_power_limit_watts", {"gpu": str(g["index"]), "gpu_name": g["name"]}, g["power_limit_watts"]))
+
+        lines += [
+            "# HELP agent_gpu_fan_speed_percent GPU fan speed percentage",
+            "# TYPE agent_gpu_fan_speed_percent gauge",
+        ]
+        for g in gpu_info:
+            lines.append(_m("agent_gpu_fan_speed_percent", {"gpu": str(g["index"]), "gpu_name": g["name"]}, g["fan_speed_percent"]))
+
+        if gpu_containers:
+            lines += [
+                "# HELP agent_gpu_container_memory_used_mb GPU memory used by container in MB",
+                "# TYPE agent_gpu_container_memory_used_mb gauge",
+            ]
+            for c in gpu_containers:
+                lines.append(_m("agent_gpu_container_memory_used_mb", {"container_id": c["container_id"], "container_name": c["container_name"]}, c["gpu_memory_used_mb"]))
+
+    # ── 12. SELF-TELEMETRY ────────────────────────────────────────────────────
     lines += [
         "# HELP agent_metrics_collection_duration_seconds Time to scrape all metrics",
         "# TYPE agent_metrics_collection_duration_seconds gauge",

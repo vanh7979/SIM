@@ -1,3 +1,4 @@
+using System.Globalization;
 using Common.Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using SIM.Domain.Entities;
@@ -33,7 +34,7 @@ public class MetricsCollectorWorker : BackgroundService
                 await CollectAsync(stoppingToken);
 
                 _tickCount++;
-                if (_tickCount % 12 == 0) // every hour (12 × 5min)
+                if (_tickCount % 12 == 0)
                     await PurgeOldDataAsync(stoppingToken);
             }
             catch (Exception ex)
@@ -54,32 +55,40 @@ public class MetricsCollectorWorker : BackgroundService
 
         var servers = await serverRepo.GetActiveAsync(ct);
         var timestamp = DateTimeOffset.UtcNow;
-        var totalInserted = 0;
 
         var tasks = servers.Select(async server =>
         {
             try
             {
-                var containers = await agentClient.GetContainersWithStatsAsync(server.AgentUrl, ct);
+                var containersTask = agentClient.GetContainersWithStatsAsync(server.AgentUrl, ct);
+                var metricsTask = agentClient.GetMetricsTextAsync(server.AgentUrl, ct);
+
+                var containers = await containersTask;
+                var gpuMap = ParseGpuContainerMemory(await metricsTask);
+
                 var running = containers
                     .Where(c => c.Status.Contains("running", StringComparison.OrdinalIgnoreCase))
                     .ToList();
 
-                var metrics = running
+                return running
                     .Where(c => c.CpuPercent.HasValue || c.MemoryPercent.HasValue)
-                    .Select(c => new ContainerMetric
+                    .Select(c =>
                     {
-                        ServerId = server.Id,
-                        ContainerId = c.Id.Length > 12 ? c.Id[..12] : c.Id,
-                        ContainerName = c.Name.TrimStart('/'),
-                        CpuPercent = c.CpuPercent ?? 0,
-                        MemoryPercent = c.MemoryPercent ?? 0,
-                        MemoryUsedMb = c.MemoryUsedMb ?? 0,
-                        Timestamp = timestamp,
+                        var name = c.Name.TrimStart('/');
+                        gpuMap.TryGetValue(name, out var gpuMem);
+                        return new ContainerMetric
+                        {
+                            ServerId = server.Id,
+                            ContainerId = c.Id.Length > 12 ? c.Id[..12] : c.Id,
+                            ContainerName = name,
+                            CpuPercent = c.CpuPercent ?? 0,
+                            MemoryPercent = c.MemoryPercent ?? 0,
+                            MemoryUsedMb = c.MemoryUsedMb ?? 0,
+                            GpuMemoryUsedMb = gpuMem,
+                            Timestamp = timestamp,
+                        };
                     })
                     .ToList();
-
-                return metrics;
             }
             catch (Exception ex)
             {
@@ -95,11 +104,10 @@ public class MetricsCollectorWorker : BackgroundService
         {
             db.ContainerMetrics.AddRange(allMetrics);
             await db.SaveChangesAsync(ct);
-            totalInserted = allMetrics.Count;
         }
 
         _logger.LogInformation("MetricsCollector: saved {Count} metrics from {Servers} servers",
-            totalInserted, servers.Count);
+            allMetrics.Count, servers.Count);
     }
 
     private async Task PurgeOldDataAsync(CancellationToken ct)
@@ -114,5 +122,40 @@ public class MetricsCollectorWorker : BackgroundService
 
         if (deleted > 0)
             _logger.LogInformation("MetricsCollector: purged {Count} rows older than {Days}d", deleted, RetentionPeriod.TotalDays);
+    }
+
+    internal static Dictionary<string, double> ParseGpuContainerMemory(string metricsText)
+    {
+        var result = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var line in metricsText.Split('\n'))
+        {
+            if (!line.StartsWith("agent_gpu_container_memory_used_mb{"))
+                continue;
+
+            var braceEnd = line.IndexOf('}');
+            if (braceEnd < 0) continue;
+
+            var labelStr = line["agent_gpu_container_memory_used_mb{".Length..braceEnd];
+            string? containerName = null;
+            double value = 0;
+
+            foreach (var pair in labelStr.Split(','))
+            {
+                var eqIdx = pair.IndexOf('=');
+                if (eqIdx <= 0) continue;
+                var key = pair[..eqIdx];
+                var val = pair[(eqIdx + 1)..].Trim('"');
+                if (key == "container_name") containerName = val;
+            }
+
+            var valueStr = line[(braceEnd + 1)..].Trim();
+            double.TryParse(valueStr, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+            if (!string.IsNullOrEmpty(containerName))
+                result[containerName] = value;
+        }
+
+        return result;
     }
 }

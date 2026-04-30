@@ -89,3 +89,38 @@ export interface ContainerReportResponse {
   summary: ContainerReportDto[];
   timeSeries: ContainerTimeSeriesDto[];
 }
+
+// ── GPU Reports ───────────────────────────────────────────────────────────
+
+export interface GpuCardDto {
+  gpuIndex: number;
+  gpuName: string;
+  utilizationPercent: number;
+  memoryTotalMb: number;
+  memoryUsedMb: number;
+  temperatureCelsius: number;
+  powerDrawWatts: number;
+  powerLimitWatts: number;
+  fanSpeedPercent: number;
+}
+
+export interface GpuContainerUsageDto {
+  containerName: string;
+  avgGpuMemoryMb: number;
+  maxGpuMemoryMb: number;
+  dataPoints: number;
+}
+
+export interface GpuReportResponse {
+  containerUsage: GpuContainerUsageDto[];
+  hasGpuData: boolean;
+}
+
+export interface GpuRealtimeResponse {
+  gpuCards: GpuCardDto[];
+  hasGpu: boolean;
+}
+
+export interface GpuAvailabilityResponse {
+  hasGpu: boolean;
+}

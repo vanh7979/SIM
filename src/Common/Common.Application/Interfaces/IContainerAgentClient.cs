@@ -18,4 +18,5 @@ public interface IContainerAgentClient
     Task<AgentJobStatusDto> GetAgentJobAsync(string agentUrl, string jobId, CancellationToken ct);
     Task<AgentContainerStatusDto> GetContainerStatusAsync(string agentUrl, string containerName, CancellationToken ct);
     Task<string> DeleteContainerAsync(string agentUrl, string containerId, bool force, CancellationToken ct);
+    Task<string> GetMetricsTextAsync(string agentUrl, CancellationToken ct);
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useEffect, useState } from 'react';
+import { lazy, Suspense, useRef, useEffect, useState, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
   Terminal, Box, FolderOpen, LayoutDashboard, Settings2,
@@ -7,6 +7,7 @@ import {
   BarChart2, ExternalLink,
 } from 'lucide-react';
 import { useServerDetail, useServerById } from '@/hooks/useServers';
+import { useGpuAvailability } from '@/hooks/useReports';
 import type { Server } from '@/types';
 import '@/styles/workspace.css';
 
@@ -26,8 +27,9 @@ const ServerWorkspace = lazy(() => import('@/components/workspace/ServerWorkspac
 const TerminalTab     = lazy(() => import('@/components/workspace/TerminalTab'));
 const DockerTab       = lazy(() => import('@/components/docker/DockerTab'));
 const ContainerReportTab = lazy(() => import('@/components/containers/ContainerReportTab'));
+const GpuTab = lazy(() => import('@/components/gpu/GpuTab'));
 
-type TabKey = 'overview' | 'containers' | 'services' | 'processes' | 'files' | 'terminal' | 'docker' | 'report';
+type TabKey = 'overview' | 'containers' | 'services' | 'processes' | 'files' | 'terminal' | 'docker' | 'report' | 'gpu';
 
 const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: 'overview',   label: 'Overview',   icon: <LayoutDashboard size={16} strokeWidth={1.75} /> },
@@ -37,6 +39,7 @@ const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: 'files',      label: 'Files',      icon: <FolderOpen size={16} strokeWidth={1.75} /> },
   { key: 'terminal',   label: 'Terminal',   icon: <Terminal size={16} strokeWidth={1.75} /> },
   { key: 'docker',     label: 'Docker',     icon: <Layers size={16} strokeWidth={1.75} /> },
+  { key: 'gpu',        label: 'GPU',        icon: <Cpu size={16} strokeWidth={1.75} /> },
   { key: 'report',     label: 'Report',     icon: <BarChart2 size={16} strokeWidth={1.75} /> },
 ];
 
@@ -211,6 +214,14 @@ export default function ServerDetailPage() {
   const serverName  = server?.name ?? serverId;
   const internalIp  = serverDto?.internalIp;
 
+  const { data: gpuAvailability } = useGpuAvailability(serverId);
+  const hasGpu = gpuAvailability?.hasGpu ?? false;
+
+  const visibleTabs = useMemo(
+    () => TABS.filter(t => t.key !== 'gpu' || hasGpu),
+    [hasGpu],
+  );
+
   // Keep heavy tabs mounted once visited so their internal state persists across tab switches
   const [dockerMounted,   setDockerMounted]   = useState(activeTab === 'docker');
   const [filesMounted,    setFilesMounted]    = useState(activeTab === 'files');
@@ -226,7 +237,7 @@ export default function ServerDetailPage() {
 
       {/* Tab bar */}
       <div className="ws-tabbar">
-        {TABS.map(t => (
+        {visibleTabs.map(t => (
           <button
             key={t.key}
             type="button"
@@ -260,6 +271,7 @@ export default function ServerDetailPage() {
               <DockerTab serverId={serverId} />
             </div>
           )}
+          {activeTab === 'gpu' && hasGpu && <GpuTab serverId={serverId} />}
           {activeTab === 'report' && <ContainerReportTab serverId={serverId} />}
         </Suspense>
       </div>

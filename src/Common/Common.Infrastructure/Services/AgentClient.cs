@@ -247,6 +247,11 @@ public class AgentClient :
         }
     }
 
+    public async Task<string> GetMetricsTextAsync(string agentUrl, CancellationToken ct)
+    {
+        return await _http.GetStringAsync($"{agentUrl}/metrics", ct);
+    }
+
     // ── ISystemServiceAgentClient ─────────────────────────────────────────────
 
     public async Task<List<SystemServiceDto>> GetSystemServicesAsync(string agentUrl, CancellationToken ct)

@@ -149,6 +149,9 @@ namespace SIM.Infrastructure.Migrations
                     b.Property<double>("CpuPercent")
                         .HasColumnType("double precision");
 
+                    b.Property<double>("GpuMemoryUsedMb")
+                        .HasColumnType("double precision");
+
                     b.Property<double>("MemoryPercent")
                         .HasColumnType("double precision");
 

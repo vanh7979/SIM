@@ -2,6 +2,9 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIM.Application.UseCases.Reports.Queries.GetContainerReport;
+using SIM.Application.UseCases.Reports.Queries.GetGpuAvailability;
+using SIM.Application.UseCases.Reports.Queries.GetGpuRealtime;
+using SIM.Application.UseCases.Reports.Queries.GetGpuReport;
 
 namespace SIM.API.Controllers;
 
@@ -33,5 +36,30 @@ public class ReportsController : ControllerBase
         }, ct);
 
         return Ok(result);
+    }
+
+    [HttpGet("gpu-usage")]
+    public async Task<IActionResult> GetGpuUsage(
+        [FromQuery] Guid serverId,
+        [FromQuery] string range = "24h",
+        CancellationToken ct = default)
+    {
+        return Ok(await _sender.Send(new GetGpuReportQuery
+        {
+            ServerId = serverId,
+            Range = range,
+        }, ct));
+    }
+
+    [HttpGet("gpu-realtime/{serverId:guid}")]
+    public async Task<IActionResult> GetGpuRealtime(Guid serverId, CancellationToken ct)
+    {
+        return Ok(await _sender.Send(new GetGpuRealtimeQuery { ServerId = serverId }, ct));
+    }
+
+    [HttpGet("gpu-availability/{serverId:guid}")]
+    public async Task<IActionResult> GetGpuAvailability(Guid serverId, CancellationToken ct)
+    {
+        return Ok(await _sender.Send(new GetGpuAvailabilityQuery { ServerId = serverId }, ct));
     }
 }
