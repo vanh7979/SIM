@@ -35,13 +35,53 @@ public class GetGpuRealtimeQueryHandler
         try
         {
             var metricsText = await _agentClient.GetMetricsTextAsync(agentUrl, ct);
+
+            var idToName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var containers = await _agentClient.GetContainersAsync(agentUrl, ct);
+                foreach (var c in containers)
+                {
+                    var shortId = c.Id.Length > 12 ? c.Id[..12] : c.Id;
+                    idToName[shortId] = c.Name.TrimStart('/');
+                }
+            }
+            catch { /* best-effort name resolution */ }
+
             var cards = ParseGpuCards(metricsText);
-            return new GpuRealtimeResponse { GpuCards = cards, HasGpu = cards.Count > 0 };
+            var containerUsage = ParseGpuContainers(metricsText, idToName);
+            return new GpuRealtimeResponse { GpuCards = cards, ContainerUsage = containerUsage, HasGpu = cards.Count > 0 };
         }
         catch
         {
             return new GpuRealtimeResponse();
         }
+    }
+
+    internal static List<GpuContainerRealtimeDto> ParseGpuContainers(
+        string metricsText, Dictionary<string, string> idToName)
+    {
+        var result = new List<GpuContainerRealtimeDto>();
+        foreach (var line in metricsText.Split('\n'))
+        {
+            if (!line.StartsWith("agent_gpu_container_memory_used_mb{")) continue;
+            var braceEnd = line.IndexOf('}');
+            if (braceEnd < 0) continue;
+            var labelStr = line["agent_gpu_container_memory_used_mb{".Length..braceEnd];
+            string? containerId = null;
+            foreach (var pair in labelStr.Split(','))
+            {
+                var eq = pair.IndexOf('=');
+                if (eq <= 0) continue;
+                if (pair[..eq] == "container_id") containerId = pair[(eq + 1)..].Trim('"');
+            }
+            if (string.IsNullOrEmpty(containerId) || containerId == "host") continue;
+            var valueStr = line[(braceEnd + 1)..].Trim();
+            if (!double.TryParse(valueStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)) continue;
+            var name = idToName.TryGetValue(containerId, out var resolved) ? resolved : containerId;
+            result.Add(new GpuContainerRealtimeDto { ContainerName = name, GpuMemoryUsedMb = Math.Round(value, 1) });
+        }
+        return result.OrderByDescending(c => c.GpuMemoryUsedMb).ToList();
     }
 
     internal static List<GpuCardDto> ParseGpuCards(string metricsText)

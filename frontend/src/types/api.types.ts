@@ -116,9 +116,27 @@ export interface GpuReportResponse {
   hasGpuData: boolean;
 }
 
+export interface GpuContainerRealtimeDto {
+  containerName: string;
+  gpuMemoryUsedMb: number;
+}
+
 export interface GpuRealtimeResponse {
   gpuCards: GpuCardDto[];
+  containerUsage: GpuContainerRealtimeDto[];
   hasGpu: boolean;
+}
+
+export interface GpuDailyDataPointDto {
+  date: string;
+  containerName: string;
+  avgGpuMemoryMb: number;
+  maxGpuMemoryMb: number;
+}
+
+export interface GpuDailyReportResponse {
+  dataPoints: GpuDailyDataPointDto[];
+  containers: string[];
 }
 
 export interface GpuAvailabilityResponse {

@@ -1,5 +1,11 @@
 import api from './axiosInstance';
-import type { ContainerReportResponse, GpuReportResponse, GpuRealtimeResponse, GpuAvailabilityResponse } from '@/types/api.types';
+import type {
+  ContainerReportResponse,
+  GpuReportResponse,
+  GpuRealtimeResponse,
+  GpuAvailabilityResponse,
+  GpuDailyReportResponse,
+} from '@/types/api.types';
 
 export interface ContainerReportParams {
   serverId?: string;
@@ -28,6 +34,11 @@ export const reportsApi = {
   getGpuRealtime: (serverId: string) =>
     api
       .get<GpuRealtimeResponse>(`/reports/gpu-realtime/${serverId}`)
+      .then((r) => r.data),
+
+  getGpuDailyReport: (serverId: string, range: string) =>
+    api
+      .get<GpuDailyReportResponse>('/reports/gpu-daily', { params: { serverId, range } })
       .then((r) => r.data),
 
   getGpuAvailability: (serverId: string) =>

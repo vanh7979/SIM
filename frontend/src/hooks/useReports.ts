@@ -33,6 +33,16 @@ export function useGpuRealtime(serverId: string, enabled = true) {
   });
 }
 
+export function useGpuDailyReport(serverId: string, range: string, enabled = true) {
+  return useQuery({
+    queryKey: ['gpu-daily', serverId, range],
+    queryFn: () => reportsApi.getGpuDailyReport(serverId, range),
+    enabled: enabled && !!serverId,
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+  });
+}
+
 export function useGpuAvailability(serverId: string) {
   return useQuery({
     queryKey: ['gpu-availability', serverId],

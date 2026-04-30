@@ -13,9 +13,16 @@ public class GpuCardDto
     public double FanSpeedPercent { get; set; }
 }
 
+public class GpuContainerRealtimeDto
+{
+    public string ContainerName { get; set; } = string.Empty;
+    public double GpuMemoryUsedMb { get; set; }
+}
+
 public class GpuRealtimeResponse
 {
     public List<GpuCardDto> GpuCards { get; set; } = new();
+    public List<GpuContainerRealtimeDto> ContainerUsage { get; set; } = new();
     public bool HasGpu { get; set; }
 }
 
@@ -31,6 +38,20 @@ public class GpuReportResponse
 {
     public List<GpuContainerUsageDto> ContainerUsage { get; set; } = new();
     public bool HasGpuData { get; set; }
+}
+
+public class GpuDailyDataPointDto
+{
+    public string Date { get; set; } = string.Empty;
+    public string ContainerName { get; set; } = string.Empty;
+    public double AvgGpuMemoryMb { get; set; }
+    public double MaxGpuMemoryMb { get; set; }
+}
+
+public class GpuDailyReportResponse
+{
+    public List<GpuDailyDataPointDto> DataPoints { get; set; } = new();
+    public List<string> Containers { get; set; } = new();
 }
 
 public class GpuAvailabilityResponse
