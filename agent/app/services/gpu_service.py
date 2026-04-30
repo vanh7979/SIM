@@ -9,6 +9,15 @@ logger = logging.getLogger(__name__)
 
 _PROC_ROOT = Path("/host/proc") if Path("/host/proc").exists() else Path("/proc")
 
+_NSENTER = ["nsenter", "-t", "1", "-m", "--"]
+
+
+def _nvidia_smi(args: list[str], timeout: int = 5) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        _NSENTER + ["nvidia-smi"] + args,
+        capture_output=True, text=True, timeout=timeout,
+    )
+
 
 class GpuService:
     def __init__(self):
@@ -18,14 +27,14 @@ class GpuService:
         self._lock = threading.Lock()
 
         try:
-            subprocess.run(
-                ["nvidia-smi", "--query-gpu=index", "--format=csv,noheader,nounits"],
-                capture_output=True, text=True, timeout=5,
-            )
-            self._gpu_available = True
-            logger.info("GPU detected via nvidia-smi")
-            t = threading.Thread(target=self._collect_loop, daemon=True)
-            t.start()
+            result = _nvidia_smi(["--query-gpu=index", "--format=csv,noheader,nounits"])
+            if result.returncode == 0:
+                self._gpu_available = True
+                logger.info("GPU detected via nsenter + nvidia-smi")
+                t = threading.Thread(target=self._collect_loop, daemon=True)
+                t.start()
+            else:
+                logger.info("nvidia-smi returned non-zero: %s", result.stderr.strip())
         except (FileNotFoundError, subprocess.TimeoutExpired, Exception) as e:
             logger.info("No GPU detected: %s", e)
 
@@ -39,14 +48,10 @@ class GpuService:
             time.sleep(5)
 
     def _collect_gpu_info(self):
-        proc = subprocess.run(
-            [
-                "nvidia-smi",
-                "--query-gpu=index,name,utilization.gpu,memory.total,memory.used,memory.free,temperature.gpu,power.draw,power.limit,fan.speed",
-                "--format=csv,noheader,nounits",
-            ],
-            capture_output=True, text=True, timeout=5,
-        )
+        proc = _nvidia_smi([
+            "--query-gpu=index,name,utilization.gpu,memory.total,memory.used,memory.free,temperature.gpu,power.draw,power.limit,fan.speed",
+            "--format=csv,noheader,nounits",
+        ])
         if proc.returncode != 0:
             return
 
@@ -72,14 +77,10 @@ class GpuService:
             self._gpu_cache = gpus
 
     def _collect_gpu_processes(self):
-        proc = subprocess.run(
-            [
-                "nvidia-smi",
-                "--query-compute-apps=pid,used_gpu_memory",
-                "--format=csv,noheader,nounits",
-            ],
-            capture_output=True, text=True, timeout=5,
-        )
+        proc = _nvidia_smi([
+            "--query-compute-apps=pid,used_gpu_memory",
+            "--format=csv,noheader,nounits",
+        ])
 
         processes = []
         if proc.returncode == 0 and proc.stdout.strip():
