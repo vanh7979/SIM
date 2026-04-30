@@ -189,7 +189,7 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
   return (
     <div className="p-5 space-y-5 overflow-y-auto h-full">
       {/* Controls */}
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center justify-end gap-2 flex-wrap">
         <select
           value={range}
           onChange={(e) => { setRange(e.target.value as Range); setSelected(null); }}
@@ -209,7 +209,7 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
           <ArrowUpDown size={11} />
           {sort === 'cpu' ? 'CPU' : 'Mem'}
         </button>
-        <div className="relative ml-auto">
+        <div className="relative">
           <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/30" />
           <input
             value={search}

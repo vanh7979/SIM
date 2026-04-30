@@ -6,6 +6,12 @@ import type { GpuCardDto } from '@/types/api.types';
 const RANGES = ['5m', '15m', '30m', '1h', '6h', '24h', '7d', '14d'] as const;
 type Range = (typeof RANGES)[number];
 
+const RANGE_LABELS: Record<Range, string> = {
+  '5m': 'Last 5 min', '15m': 'Last 15 min', '30m': 'Last 30 min',
+  '1h': 'Last 1 hour', '6h': 'Last 6 hours', '24h': 'Last 24 hours',
+  '7d': 'Last 7 days', '14d': 'Last 14 days',
+};
+
 const colors = {
   util: '#10b981',
   memory: '#a78bfa',
@@ -154,22 +160,18 @@ export default function GpuTab({ serverId }: { serverId: string }) {
 
   return (
     <div className="p-5 space-y-5 overflow-y-auto h-full">
-      {/* Range selector — button group */}
-      <div className="flex items-center gap-1 flex-wrap">
-        {RANGES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            onClick={() => setRange(r)}
-            className={`px-2.5 py-1 rounded text-xs font-mono transition-colors
-              ${range === r
-                ? 'bg-sidebar-primary/15 text-sidebar-primary border border-sidebar-primary/30'
-                : 'border border-border text-foreground/40 hover:text-foreground/60'
-              }`}
-          >
-            {r}
-          </button>
-        ))}
+      {/* Range selector */}
+      <div className="flex items-center justify-end">
+        <select
+          value={range}
+          onChange={(e) => setRange(e.target.value as Range)}
+          className="px-2.5 py-1 rounded text-xs font-mono bg-card border border-border
+            text-foreground/70 hover:text-foreground/90 outline-none cursor-pointer transition-colors"
+        >
+          {RANGES.map((r) => (
+            <option key={r} value={r}>{RANGE_LABELS[r]}</option>
+          ))}
+        </select>
       </div>
 
       {isLoading ? (

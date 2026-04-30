@@ -75,7 +75,8 @@ public class MetricsCollectorWorker : BackgroundService
                     .Select(c =>
                     {
                         var name = c.Name.TrimStart('/');
-                        gpuMap.TryGetValue(name, out var gpuMem);
+                        var shortId = c.Id.Length > 12 ? c.Id[..12] : c.Id;
+                        gpuMap.TryGetValue(shortId, out var gpuMem);
                         return new ContainerMetric
                         {
                             ServerId = server.Id,
@@ -146,7 +147,7 @@ public class MetricsCollectorWorker : BackgroundService
                 if (eqIdx <= 0) continue;
                 var key = pair[..eqIdx];
                 var val = pair[(eqIdx + 1)..].Trim('"');
-                if (key == "container_name") containerName = val;
+                if (key == "container_id") containerName = val;
             }
 
             var valueStr = line[(braceEnd + 1)..].Trim();
