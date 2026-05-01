@@ -141,6 +141,7 @@ function UserPicker({
       ref={dropdownRef}
       className="rounded-lg border border-border bg-card shadow-xl overflow-y-auto"
       style={{ position: 'fixed', top: dropPos.top, left: dropPos.left, width: dropPos.width, maxHeight: 200, zIndex: 9999 }}
+      onWheel={e => e.stopPropagation()}
     >
       {loading && (
         <div className="flex items-center justify-center py-4">
