@@ -15,23 +15,9 @@ public class CreateServerCommandHandler : IRequestHandler<CreateServerCommand, G
 
     public async Task<Guid> Handle(CreateServerCommand request, CancellationToken ct)
     {
-        Guid customGuid = Guid.NewGuid(); 
-
-        string? ipSuffix = request.InternalIp.Split('.').LastOrDefault()?.Trim();
-
-        if (!string.IsNullOrEmpty(ipSuffix) && int.TryParse(ipSuffix, out _))
-        {
-            string hexString = ipSuffix.PadLeft(32, '0');
-            
-            if (Guid.TryParse(hexString, out var parsedGuid))
-            {
-                customGuid = parsedGuid;
-            }
-        }
-
         var newServer = new Server
         {
-            Id = customGuid,
+            Id = Guid.NewGuid(),
             Name = request.Name,
             IpAddress = request.IpAddress,
             InternalIp = request.InternalIp,
