@@ -5,5 +5,6 @@ public enum AlertMetric
     Cpu,
     Memory,
     Disk,
-    Service
+    Service,
+    Agent
 }

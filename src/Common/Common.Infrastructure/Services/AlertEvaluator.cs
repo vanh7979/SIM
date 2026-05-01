@@ -163,6 +163,122 @@ public class AlertEvaluator
     }
 
     // -------------------------------------------------------------------------
+    // Agent connectivity
+    // -------------------------------------------------------------------------
+
+    public async Task EvaluateAgentAsync(Server server, bool isReachable, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var record = await _readRepo.Query()
+            .FirstOrDefaultAsync(x => x.ServerId == server.Id && x.Metric == AlertMetric.Agent, ct);
+
+        if (record == null)
+        {
+            record = new AlertRecord
+            {
+                ServerId         = server.Id,
+                Metric           = AlertMetric.Agent,
+                CurrentState     = isReachable ? AlertState.Ok : AlertState.Pending,
+                LastStateChangedAt = now,
+                HasEverBeenHealthy = isReachable
+            };
+            await _writeRepo.AddAsync(record, ct);
+            await _writeRepo.SaveChangesAsync(ct);
+            return;
+        }
+
+        bool isChanged = false;
+
+        if (isReachable)
+        {
+            if (!record.HasEverBeenHealthy)
+            {
+                record.HasEverBeenHealthy = true;
+                isChanged = true;
+            }
+
+            if (record.CurrentState == AlertState.Critical)
+            {
+                await _audit.LogAsync(
+                    action: "ALERT_RECOVERED",
+                    category: "ALERT",
+                    username: "system",
+                    serverId: server.Id,
+                    serverName: server.Name,
+                    metadata: new { metric = "AGENT" },
+                    ct: ct);
+            }
+
+            if (record.CurrentState != AlertState.Ok)
+            {
+                record.CurrentState    = AlertState.Ok;
+                record.LastStateChangedAt = now;
+                record.LastAlertSentAt = null;
+                isChanged = true;
+            }
+        }
+        else
+        {
+            if (!record.HasEverBeenHealthy)
+                return;
+
+            if (record.CurrentState == AlertState.Ok)
+            {
+                record.CurrentState    = AlertState.Pending;
+                record.LastStateChangedAt = now;
+                isChanged = true;
+            }
+            else if (record.CurrentState == AlertState.Pending)
+            {
+                var downDuration = now - record.LastStateChangedAt;
+                string durationText = downDuration.TotalMinutes >= 1
+                    ? $"{(int)downDuration.TotalMinutes}m {downDuration.Seconds}s"
+                    : $"{downDuration.Seconds}s";
+
+                if (downDuration >= ServiceThreshold && CanSendAlert(server.Id, "AGENT_DOWN"))
+                {
+                    var emails = GetRecipientEmails(server);
+                    await _notifier.SendAsync(
+                        emails,
+                        $"[ALERT] Agent Unreachable — {server.Name}",
+                        FormatAlertBody(
+                            title: "Agent Unreachable",
+                            fields:
+                            [
+                                ("Server",   server.Name),
+                                ("IP",       server.IpAddress),
+                                ("Agent URL", server.AgentUrl),
+                                ("Status",   "UNREACHABLE"),
+                                ("Duration", durationText),
+                            ],
+                            note: "The monitoring agent on this server cannot be reached. Please check the server and agent status."),
+                        ct);
+
+                    await _audit.LogAsync(
+                        action: "ALERT_SENT",
+                        category: "ALERT",
+                        username: "system",
+                        serverId: server.Id,
+                        serverName: server.Name,
+                        metadata: new { metric = "AGENT", downDuration = durationText, recipients = emails },
+                        ct: ct);
+
+                    MarkAlertSent(server.Id, "AGENT_DOWN");
+                    record.CurrentState    = AlertState.Critical;
+                    record.LastAlertSentAt = now;
+                    isChanged = true;
+                }
+            }
+        }
+
+        if (isChanged)
+        {
+            _writeRepo.Update(record);
+            await _writeRepo.SaveChangesAsync(ct);
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // Service
     // -------------------------------------------------------------------------
 

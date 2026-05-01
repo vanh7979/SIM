@@ -89,7 +89,7 @@ function UserPicker({
   const [search, setSearch] = useState('');
   const containerRef        = useRef<HTMLDivElement>(null);
   const dropdownRef         = useRef<HTMLDivElement>(null);
-  const [dropPos, setDropPos] = useState<{ top: number; left: number; width: number }>({ top: 0, left: 0, width: 0 });
+  const [dropPos, setDropPos] = useState<{ top: number; left: number; width: number; maxHeight: number }>({ top: 0, left: 0, width: 0, maxHeight: 200 });
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -108,7 +108,17 @@ function UserPicker({
   const openDropdown = () => {
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
-      setDropPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      const maxH = 200;
+      const gap = 4;
+      const spaceBelow = window.innerHeight - rect.bottom - gap;
+      const spaceAbove = rect.top - gap;
+
+      if (spaceBelow >= maxH || spaceBelow >= spaceAbove) {
+        setDropPos({ top: rect.bottom + gap, left: rect.left, width: rect.width, maxHeight: Math.min(maxH, spaceBelow) });
+      } else {
+        const h = Math.min(maxH, spaceAbove);
+        setDropPos({ top: rect.top - gap - h, left: rect.left, width: rect.width, maxHeight: h });
+      }
     }
     setOpen(true);
   };
@@ -140,7 +150,7 @@ function UserPicker({
     <div
       ref={dropdownRef}
       className="rounded-lg border border-border bg-card shadow-xl overflow-y-auto"
-      style={{ position: 'fixed', top: dropPos.top, left: dropPos.left, width: dropPos.width, maxHeight: 200, zIndex: 9999 }}
+      style={{ position: 'fixed', top: dropPos.top, left: dropPos.left, width: dropPos.width, maxHeight: dropPos.maxHeight, zIndex: 9999 }}
       onWheel={e => e.stopPropagation()}
     >
       {loading && (

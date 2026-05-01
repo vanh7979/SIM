@@ -53,8 +53,12 @@ public class MonitoringService
                     server.Name,
                     server.IpAddress,
                     server.AgentUrl);
+
+                await _alertEvaluator.EvaluateAgentAsync(server, isReachable: false, ct);
                 continue;
             }
+
+            await _alertEvaluator.EvaluateAgentAsync(server, isReachable: true, ct);
 
             _logger.LogInformation(
                 "Monitoring {Server} ({Ip}) via {AgentUrl} | CPU = {Cpu}% ({Cores} cores)",
