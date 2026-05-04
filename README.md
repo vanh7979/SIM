@@ -25,18 +25,6 @@ A full-stack platform for monitoring and managing Linux server infrastructure. M
 - **Auto-update agents** — Watchtower keeps agents up-to-date automatically
 - **Centralized logging** — Structured logs via OpenTelemetry → Grafana Alloy → Loki
 
-## Screenshots
-
-<!-- Replace these placeholders with actual screenshots -->
-
-| Dashboard | Server Detail |
-|:-:|:-:|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Server Detail](docs/screenshots/server-detail.png) |
-
-| Docker Containers | Web Terminal |
-|:-:|:-:|
-| ![Containers](docs/screenshots/containers.png) | ![Terminal](docs/screenshots/terminal.png) |
-
 ## Architecture
 <img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/b46658ee-f6ed-41b2-9ff4-5df26a640b7d" />
 
@@ -145,58 +133,21 @@ Then reload: `sudo systemctl reload prometheus`
 
 ### Step 2 — Each Managed Node
 
-SSH into each server you want to monitor:
+Use the **built-in install wizard** in the SIM dashboard:
 
-```bash
-sudo apt install prometheus-node-exporter
-sudo systemctl enable --now prometheus-node-exporter  # :9100
-```
+1. SSH into the server and install `node_exporter` (for Prometheus metrics):
+   ```bash
+   sudo apt install prometheus-node-exporter
+   sudo systemctl enable --now prometheus-node-exporter  # :9100
+   ```
 
-Verify connectivity from the central server before proceeding:
+2. In the SIM frontend, go to **Admin → Servers → Add Server**, fill in the server name/IP, then click **"View install guide ↗"** — this opens an interactive overlay that generates a ready-to-run install script.
 
-```bash
-telnet <node-internal-ip> 9100   # node_exporter
-telnet <node-internal-ip> 9200   # agent (after starting below)
-```
+3. From the overlay, copy the one-liner commands to create the working directory and save the script, then run it — the script handles everything (Docker images, config, start) in a single step.
 
-```bash
-mkdir -p ~/sim-agent && cd ~/sim-agent
-```
+4. Use the **Test** button in the form to verify connectivity before saving.
 
-Copy the deploy files from `deploy/agent/` in the repo: `compose.yaml`, `agent.config.example.json`.
-
-Create `.env`:
-
-```env
-AGENT_API_KEY=<same-key-as-central-server>
-DOCKER_USER=<dockerhub-username>
-DOCKER_PASS=<dockerhub-access-token>
-```
-
-Create `agent.config.json` (see `deploy/agent/agent.config.example.json`):
-
-```json
-{
-  "node": {
-    "name": "my-server-01",
-    "role": "worker"
-  },
-  "features": {
-    "services": {
-      "enabled": true,
-      "watch": ["ssh", "docker", "nginx", "cron"]
-    }
-  }
-}
-```
-
-Start the agent:
-
-```bash
-docker compose up -d
-```
-
-This starts the **SIM Agent** (:9200) and **Watchtower** (auto-updates the agent every 2 minutes).
+> The install script is self-contained and interactive — it asks for the agent port and whether `node_exporter` is already running, so no manual config editing is needed.
 
 ### Step 3 — Register the Node in SIM
 
@@ -268,14 +219,6 @@ AGENT_API_KEY=your_key uvicorn app.main:app --host 0.0.0.0 --port 9200
 | `SMTP_TO` | Alert recipient email | No |
 | `PROMETHEUS_URL` | Prometheus base URL | No |
 
-### Agent Node (.env)
-
-| Variable | Description | Required |
-|---|---|:-:|
-| `AGENT_API_KEY` | Must match central server's key | Yes |
-| `DOCKER_USER` | Docker Hub username (for Watchtower) | Yes |
-| `DOCKER_PASS` | Docker Hub access token | Yes |
-
 ### Agent Config (agent.config.json)
 
 | Field | Description |
@@ -328,7 +271,6 @@ server-infrastructure-monitoring/
 │   ├── agent/               # Agent node: compose, .env, config
 │   └── compose.yaml         # Local dev infrastructure
 ├── .github/workflows/       # CI/CD pipelines
-└── benchmarks/              # Performance testing scripts
 ```
 
 ## Default Credentials
