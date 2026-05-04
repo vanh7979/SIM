@@ -20,10 +20,10 @@ const CONTAINER_COLORS = [
   '#a78bfa', '#38bdf8', '#fb923c', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#6366f1',
 ];
 
+const _colorMap = new Map<string, string>();
 function containerColor(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
-  return CONTAINER_COLORS[Math.abs(hash) % CONTAINER_COLORS.length];
+  if (!_colorMap.has(name)) _colorMap.set(name, CONTAINER_COLORS[_colorMap.size % CONTAINER_COLORS.length]);
+  return _colorMap.get(name)!;
 }
 
 function useIsDark() {
