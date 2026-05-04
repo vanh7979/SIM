@@ -20,6 +20,12 @@ const CONTAINER_COLORS = [
   '#a78bfa', '#38bdf8', '#fb923c', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#6366f1',
 ];
 
+function containerColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
+  return CONTAINER_COLORS[Math.abs(hash) % CONTAINER_COLORS.length];
+}
+
 function useIsDark() {
   const theme = useUiStore((s) => s.theme);
   return resolveTheme(theme) === 'dark';
@@ -226,12 +232,12 @@ function DailyReportSection({ serverId }: { serverId: string }) {
                 formatter={(v: unknown) => [formatMb(v as number)]}
               />
               <Legend wrapperStyle={{ fontSize: 11, color: tickColor }} />
-              {containers.map((name, i) => (
+              {containers.map((name) => (
                 <Line
                   key={name}
                   type="monotone"
                   dataKey={name}
-                  stroke={CONTAINER_COLORS[i % CONTAINER_COLORS.length]}
+                  stroke={containerColor(name)}
                   dot={false}
                   strokeWidth={1.5}
                   name={name}
