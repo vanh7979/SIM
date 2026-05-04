@@ -22,7 +22,7 @@ public class GetGpuDailyReportQueryHandler
             .Where(m => m.ServerId == request.ServerId
                         && m.Timestamp >= since
                         && m.GpuMemoryUsedMb > 0)
-            .Select(m => new { m.ContainerName, m.GpuMemoryUsedMb, m.Timestamp })
+            .Select(m => new ValueTuple<string, double, DateTimeOffset>(m.ContainerName, m.GpuMemoryUsedMb, m.Timestamp))
             .ToListAsync(ct);
 
         var grouping = ShouldGroupByHour(request.Range)
