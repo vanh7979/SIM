@@ -258,7 +258,7 @@ All workflows trigger on push to `dev` or `main` branches.
 ## Project Structure
 
 ```
-server-infrastructure-monitoring/
+SIM/
 ├── src/SIM/
 │   ├── SIM.API/             # ASP.NET Core Web API + Controllers
 │   ├── SIM.Application/     # Use cases, CQRS handlers (MediatR)
