@@ -77,30 +77,32 @@ class GpuService:
             self._gpu_cache = gpus
 
     def _collect_gpu_processes(self):
-        proc = _nvidia_smi([
-            "--query-compute-apps=pid,used_gpu_memory",
-            "--format=csv,noheader,nounits",
-        ])
-
-        processes = []
-        if proc.returncode == 0 and proc.stdout.strip():
+        seen: dict[int, dict] = {}
+        for query in ("--query-compute-apps", "--query-graphics-apps"):
+            proc = _nvidia_smi([
+                f"{query}=pid,used_gpu_memory",
+                "--format=csv,noheader,nounits",
+            ])
+            if proc.returncode != 0 or not proc.stdout.strip():
+                continue
             for line in proc.stdout.strip().splitlines():
                 parts = [p.strip() for p in line.split(",")]
                 if len(parts) < 2:
                     continue
                 pid = int(parts[0])
                 mem_mb = _safe_float(parts[1])
-                container_id = _pid_to_container_id(pid)
-                process_name = _get_process_name(pid)
-                processes.append({
+                if pid in seen:
+                    seen[pid]["gpu_memory_used_mb"] = max(seen[pid]["gpu_memory_used_mb"], mem_mb)
+                    continue
+                seen[pid] = {
                     "pid": pid,
                     "gpu_memory_used_mb": mem_mb,
-                    "container_id": container_id,
-                    "process_name": process_name,
-                })
+                    "container_id": _pid_to_container_id(pid),
+                    "process_name": _get_process_name(pid),
+                }
 
         with self._lock:
-            self._process_cache = processes
+            self._process_cache = list(seen.values())
 
     def is_available(self) -> bool:
         return self._gpu_available

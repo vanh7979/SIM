@@ -142,6 +142,17 @@ function RealtimeContainerTable({ data }: { data: { containerName: string; gpuMe
   );
 }
 
+function formatBucketDate(iso: string, range: Range): string {
+  const d = new Date(iso);
+  if (['7d', '14d'].includes(range)) {
+    return d.toLocaleDateString([], { month: '2-digit', day: '2-digit' });
+  }
+  if (range === '24h') {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
 /* ─── Daily Report Section ─── */
 
 function DailyReportSection({ serverId }: { serverId: string }) {
@@ -153,15 +164,14 @@ function DailyReportSection({ serverId }: { serverId: string }) {
   const dataPoints = data?.dataPoints ?? [];
 
   // Build chart data: one row per date bucket, columns per container
-  const dateMap = new Map<string, Record<string, number>>();
+  const dateMap = new Map<string, Record<string, string | number>>();
   for (const dp of dataPoints) {
-    if (!dateMap.has(dp.date)) dateMap.set(dp.date, {});
+    if (!dateMap.has(dp.date)) dateMap.set(dp.date, { label: formatBucketDate(dp.date, range) });
     dateMap.get(dp.date)![dp.containerName] = dp.avgGpuMemoryMb;
   }
-  const isMultiDay = ['7d', '14d'].includes(range);
-  const chartData: Array<{ date: string; [key: string]: string | number }> = Array.from(dateMap.entries())
+  const chartData: Array<{ label: string; [key: string]: string | number }> = Array.from(dateMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, vals]) => ({ date: isMultiDay ? date.slice(5) : date, ...vals }));
+    .map(([, vals]) => vals as { label: string; [key: string]: string | number });
 
   const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
   const tickColor = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.45)';
@@ -199,7 +209,7 @@ function DailyReportSection({ serverId }: { serverId: string }) {
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={chartData} margin={{ left: 0, right: 16 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-              <XAxis dataKey="date" tick={{ fontSize: 10, fill: tickColor }} />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: tickColor }} />
               <YAxis
                 tick={{ fontSize: 10, fill: tickColor }}
                 tickFormatter={(v) => formatMb(v as number)}
@@ -255,8 +265,8 @@ function DailyReportSection({ serverId }: { serverId: string }) {
               </thead>
               <tbody>
                 {chartData.map((row) => (
-                  <tr key={row.date} className="border-b border-border/30 hover:bg-foreground/[3%]">
-                    <td className="py-1.5 pr-4 text-foreground/50">{row.date}</td>
+                  <tr key={row.label} className="border-b border-border/30 hover:bg-foreground/[3%]">
+                    <td className="py-1.5 pr-4 text-foreground/50">{row.label}</td>
                     {containers.map((c) => (
                       <td key={c} className="py-1.5 px-2 text-right text-[#a78bfa]">
                         {row[c] != null ? formatMb(row[c] as number) : '—'}

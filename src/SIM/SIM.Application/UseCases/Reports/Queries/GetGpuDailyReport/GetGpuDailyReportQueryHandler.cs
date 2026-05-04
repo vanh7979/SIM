@@ -15,7 +15,10 @@ public class GetGpuDailyReportQueryHandler
     public async Task<GpuDailyReportResponse> Handle(
         GetGpuDailyReportQuery request, CancellationToken ct)
     {
-        var since = DateTimeOffset.UtcNow - ParseRange(request.Range);
+        var totalRange = ParseRange(request.Range);
+        var bucketCount = GetBucketCount(request.Range);
+        var now = DateTimeOffset.UtcNow;
+        var since = now - totalRange;
 
         var rows = await _db.ContainerMetrics
             .AsNoTracking()
@@ -25,57 +28,63 @@ public class GetGpuDailyReportQueryHandler
             .Select(m => new ValueTuple<string, double, DateTimeOffset>(m.ContainerName, m.GpuMemoryUsedMb, m.Timestamp))
             .ToListAsync(ct);
 
-        var grouping = ShouldGroupByHour(request.Range)
-            ? GroupByHour(rows)
-            : GroupByDay(rows);
+        var bucketTicks = totalRange.Ticks / bucketCount;
 
-        var dataPoints = grouping
-            .OrderBy(d => d.Date)
-            .ThenBy(d => d.ContainerName)
-            .ToList();
-
-        var containers = dataPoints
-            .Select(d => d.ContainerName)
+        var containers = rows
+            .Select(m => m.Item1)
             .Distinct()
             .OrderBy(n => n)
             .ToList();
 
+        var grouped = rows
+            .GroupBy(m =>
+            {
+                var bucket = (int)((m.Item3 - since).Ticks / bucketTicks);
+                if (bucket >= bucketCount) bucket = bucketCount - 1;
+                return (Bucket: bucket, ContainerName: m.Item1);
+            })
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var dataPoints = new List<GpuDailyDataPointDto>();
+        for (var i = 0; i < bucketCount; i++)
+        {
+            var date = since.AddTicks(i * bucketTicks).ToString("o");
+            foreach (var container in containers)
+            {
+                var key = (Bucket: i, ContainerName: container);
+                if (grouped.TryGetValue(key, out var items))
+                {
+                    dataPoints.Add(new GpuDailyDataPointDto
+                    {
+                        Date = date,
+                        ContainerName = container,
+                        AvgGpuMemoryMb = Math.Round(items.Average(m => m.Item2), 1),
+                        MaxGpuMemoryMb = Math.Round(items.Max(m => m.Item2), 1),
+                    });
+                }
+                else
+                {
+                    dataPoints.Add(new GpuDailyDataPointDto
+                    {
+                        Date = date,
+                        ContainerName = container,
+                        AvgGpuMemoryMb = 0,
+                        MaxGpuMemoryMb = 0,
+                    });
+                }
+            }
+        }
+
         return new GpuDailyReportResponse { DataPoints = dataPoints, Containers = containers };
     }
 
-    private static bool ShouldGroupByHour(string range) => range.ToLowerInvariant() switch
+    private static int GetBucketCount(string range) => range.ToLowerInvariant() switch
     {
-        "5m" or "15m" or "30m" or "1h" or "6h" => true,
-        _ => false,
+        "5m"  => 1,
+        "15m" => 3,
+        "30m" => 6,
+        _     => 12,
     };
-
-    private static List<GpuDailyDataPointDto> GroupByHour(List<(string ContainerName, double GpuMemoryUsedMb, DateTimeOffset Timestamp)> rows)
-    {
-        return rows
-            .GroupBy(m => new { Hour = new DateTime(m.Timestamp.UtcDateTime.Year, m.Timestamp.UtcDateTime.Month, m.Timestamp.UtcDateTime.Day, m.Timestamp.UtcDateTime.Hour, 0, 0), m.ContainerName })
-            .Select(g => new GpuDailyDataPointDto
-            {
-                Date = g.Key.Hour.ToString("yyyy-MM-dd HH:00"),
-                ContainerName = g.Key.ContainerName,
-                AvgGpuMemoryMb = Math.Round(g.Average(m => m.GpuMemoryUsedMb), 1),
-                MaxGpuMemoryMb = Math.Round(g.Max(m => m.GpuMemoryUsedMb), 1),
-            })
-            .ToList();
-    }
-
-    private static List<GpuDailyDataPointDto> GroupByDay(List<(string ContainerName, double GpuMemoryUsedMb, DateTimeOffset Timestamp)> rows)
-    {
-        return rows
-            .GroupBy(m => new { Date = m.Timestamp.UtcDateTime.Date, m.ContainerName })
-            .Select(g => new GpuDailyDataPointDto
-            {
-                Date = g.Key.Date.ToString("yyyy-MM-dd"),
-                ContainerName = g.Key.ContainerName,
-                AvgGpuMemoryMb = Math.Round(g.Average(m => m.GpuMemoryUsedMb), 1),
-                MaxGpuMemoryMb = Math.Round(g.Max(m => m.GpuMemoryUsedMb), 1),
-            })
-            .ToList();
-    }
 
     private static TimeSpan ParseRange(string range) => range.ToLowerInvariant() switch
     {
