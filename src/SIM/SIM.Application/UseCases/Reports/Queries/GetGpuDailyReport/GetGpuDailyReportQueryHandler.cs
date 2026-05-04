@@ -49,7 +49,7 @@ public class GetGpuDailyReportQueryHandler
         _ => false,
     };
 
-    private static List<GpuDailyDataPointDto> GroupByHour(List<ContainerMetric> rows)
+    private static List<GpuDailyDataPointDto> GroupByHour(List<(string ContainerName, double GpuMemoryUsedMb, DateTimeOffset Timestamp)> rows)
     {
         return rows
             .GroupBy(m => new { Hour = new DateTime(m.Timestamp.UtcDateTime.Year, m.Timestamp.UtcDateTime.Month, m.Timestamp.UtcDateTime.Day, m.Timestamp.UtcDateTime.Hour, 0, 0), m.ContainerName })
@@ -63,7 +63,7 @@ public class GetGpuDailyReportQueryHandler
             .ToList();
     }
 
-    private static List<GpuDailyDataPointDto> GroupByDay(List<ContainerMetric> rows)
+    private static List<GpuDailyDataPointDto> GroupByDay(List<(string ContainerName, double GpuMemoryUsedMb, DateTimeOffset Timestamp)> rows)
     {
         return rows
             .GroupBy(m => new { Date = m.Timestamp.UtcDateTime.Date, m.ContainerName })
