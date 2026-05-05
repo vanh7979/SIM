@@ -425,8 +425,6 @@ cat >> docker-compose.yml << 'WATCHEOF'
     environment:
       - WATCHTOWER_POLL_INTERVAL=120
       - WATCHTOWER_CLEANUP=true
-      - REMOVED
-      - REPO_PASS=REMOVED
       - DOCKER_API_VERSION=1.44
     command: --include-stopped --include-restarting sim-agent
 WATCHEOF
