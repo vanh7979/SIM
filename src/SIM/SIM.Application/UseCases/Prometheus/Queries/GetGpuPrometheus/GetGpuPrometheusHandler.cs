@@ -20,16 +20,18 @@ public class GetGpuPrometheusHandler : IRequestHandler<GetGpuPrometheusQuery, Gp
 
     public async Task<GpuPrometheusResponse> Handle(GetGpuPrometheusQuery request, CancellationToken ct)
     {
-        var jobName = await _serverRepo.Query()
+        var server = await _serverRepo.Query()
             .Where(s => s.Id == request.ServerId && s.IsActive)
-            .Select(s => s.JobName)
+            .Select(s => new { s.InternalIp, s.AgentPort })
             .FirstOrDefaultAsync(ct);
 
-        if (string.IsNullOrWhiteSpace(jobName))
+        if (server == null || string.IsNullOrWhiteSpace(server.InternalIp))
             throw new NotFoundException(nameof(Server), request.ServerId);
 
-        var gpuMetricsTask = _prometheus.GetGpuMetricsAsync(jobName);
-        var containerMetricsTask = _prometheus.GetGpuContainerMetricsAsync(jobName);
+        var agentInstance = $"{server.InternalIp}:{server.AgentPort}";
+
+        var gpuMetricsTask = _prometheus.GetGpuMetricsAsync(agentInstance);
+        var containerMetricsTask = _prometheus.GetGpuContainerMetricsAsync(agentInstance);
 
         await Task.WhenAll(gpuMetricsTask, containerMetricsTask);
 

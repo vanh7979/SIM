@@ -20,19 +20,20 @@ public class GetGpuPrometheusRangeHandler : IRequestHandler<GetGpuPrometheusRang
 
     public async Task<GpuPrometheusRangeResponse> Handle(GetGpuPrometheusRangeQuery request, CancellationToken ct)
     {
-        var jobName = await _serverRepo.Query()
+        var server = await _serverRepo.Query()
             .Where(s => s.Id == request.ServerId && s.IsActive)
-            .Select(s => s.JobName)
+            .Select(s => new { s.InternalIp, s.AgentPort })
             .FirstOrDefaultAsync(ct);
 
-        if (string.IsNullOrWhiteSpace(jobName))
+        if (server == null || string.IsNullOrWhiteSpace(server.InternalIp))
             throw new NotFoundException(nameof(Server), request.ServerId);
 
+        var agentInstance = $"{server.InternalIp}:{server.AgentPort}";
         var end   = DateTimeOffset.UtcNow;
         var start = end - ParseDuration(request.Range);
         var step  = ResolveStep(request.Range);
 
-        var gpuMetrics = await _prometheus.GetGpuMetricsRangeAsync(jobName, start, end, step);
+        var gpuMetrics = await _prometheus.GetGpuMetricsRangeAsync(agentInstance, start, end, step);
 
         return new GpuPrometheusRangeResponse
         {

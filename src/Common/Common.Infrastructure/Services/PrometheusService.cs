@@ -73,7 +73,7 @@ public class PrometheusService
         return await QueryMetricAsync(query);
     }
 
-    public async Task<List<GpuMetricResult>> GetGpuMetricsAsync(string jobName)
+    public async Task<List<GpuMetricResult>> GetGpuMetricsAsync(string agentInstance)
     {
         var results = new List<GpuMetricResult>();
         var metrics = new (string MetricName, string FieldName)[] {
@@ -90,7 +90,7 @@ public class PrometheusService
         {
             try
             {
-                var query = $"{metricName}{{job='{jobName}'}}";
+                var query = $"{metricName}{{instance='{agentInstance}'}}";
                 var response = await _http.GetFromJsonAsync<JsonElement>($"/api/v1/query?query={Uri.EscapeDataString(query)}");
                 var result = response.GetProperty("data").GetProperty("result");
 
@@ -125,7 +125,7 @@ public class PrometheusService
         return results.OrderBy(r => r.GpuIndex).ToList();
     }
 
-    public async Task<List<GpuMetricRangeResult>> GetGpuMetricsRangeAsync(string jobName, DateTimeOffset start, DateTimeOffset end, string step)
+    public async Task<List<GpuMetricRangeResult>> GetGpuMetricsRangeAsync(string agentInstance, DateTimeOffset start, DateTimeOffset end, string step)
     {
         var metrics = new (string MetricName, string Field)[]
         {
@@ -141,7 +141,7 @@ public class PrometheusService
         {
             try
             {
-                var query = $"{metricName}{{job='{jobName}'}}";
+                var query = $"{metricName}{{instance='{agentInstance}'}}";
                 var url = $"/api/v1/query_range" +
                           $"?query={Uri.EscapeDataString(query)}" +
                           $"&start={start.ToUnixTimeSeconds()}" +
@@ -187,12 +187,12 @@ public class PrometheusService
         return results.OrderBy(r => r.GpuIndex).ToList();
     }
 
-    public async Task<List<GpuContainerMetricResult>> GetGpuContainerMetricsAsync(string jobName)
+    public async Task<List<GpuContainerMetricResult>> GetGpuContainerMetricsAsync(string agentInstance)
     {
         var results = new List<GpuContainerMetricResult>();
         try
         {
-            var query = $"agent_gpu_container_memory_used_mb{{job='{jobName}'}}";
+            var query = $"agent_gpu_container_memory_used_mb{{instance='{agentInstance}'}}";
             var response = await _http.GetFromJsonAsync<JsonElement>($"/api/v1/query?query={Uri.EscapeDataString(query)}");
             var result = response.GetProperty("data").GetProperty("result");
 
