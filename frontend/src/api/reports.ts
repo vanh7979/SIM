@@ -2,7 +2,6 @@ import api from './axiosInstance';
 import type {
   ContainerReportResponse,
   GpuReportResponse,
-  GpuRealtimeResponse,
   GpuAvailabilityResponse,
   GpuDailyReportResponse,
 } from '@/types/api.types';
@@ -31,11 +30,6 @@ export const reportsApi = {
       .get<GpuReportResponse>('/reports/gpu-usage', { params })
       .then((r) => r.data),
 
-  getGpuRealtime: (serverId: string) =>
-    api
-      .get<GpuRealtimeResponse>(`/reports/gpu-realtime/${serverId}`)
-      .then((r) => r.data),
-
   getGpuDailyReport: (serverId: string, range: string) =>
     api
       .get<GpuDailyReportResponse>('/reports/gpu-daily', { params: { serverId, range } })
@@ -45,4 +39,56 @@ export const reportsApi = {
     api
       .get<GpuAvailabilityResponse>(`/reports/gpu-availability/${serverId}`)
       .then((r) => r.data),
+
+  getGpuPrometheus: (serverId: string) =>
+    api
+      .get<GpuPrometheusResponse>(`/metrics/gpu/${serverId}`)
+      .then((r) => r.data),
+
+  getGpuPrometheusRange: (serverId: string, range: string) =>
+    api
+      .get<GpuPrometheusRangeResponse>(`/metrics/gpu/${serverId}/range`, { params: { range } })
+      .then((r) => r.data),
 };
+
+export interface GpuContainerRealtimePrometheusDto {
+  containerName: string;
+  gpuMemoryUsedMb: number;
+}
+
+export interface GpuPrometheusResponse {
+  gpuCards: GpuCardPrometheusDto[];
+  containerUsage: GpuContainerRealtimePrometheusDto[];
+  hasGpu: boolean;
+}
+
+export interface GpuTimeSeriesPointDto {
+  timestamp: number;
+  value: number;
+}
+
+export interface GpuCardRangeDto {
+  gpuIndex: number;
+  gpuName: string;
+  utilization: GpuTimeSeriesPointDto[];
+  memoryUsedMb: GpuTimeSeriesPointDto[];
+  temperatureCelsius: GpuTimeSeriesPointDto[];
+  powerDrawWatts: GpuTimeSeriesPointDto[];
+}
+
+export interface GpuPrometheusRangeResponse {
+  gpuCards: GpuCardRangeDto[];
+  hasGpu: boolean;
+}
+
+export interface GpuCardPrometheusDto {
+  gpuIndex: number;
+  gpuName: string;
+  utilizationPercent: number;
+  memoryTotalMb: number;
+  memoryUsedMb: number;
+  temperatureCelsius: number;
+  powerDrawWatts: number;
+  powerLimitWatts: number;
+  fanSpeedPercent: number;
+}

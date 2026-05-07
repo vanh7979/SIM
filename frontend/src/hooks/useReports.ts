@@ -23,13 +23,23 @@ export function useGpuReport(params: GpuReportParams, enabled = true) {
   });
 }
 
-export function useGpuRealtime(serverId: string, enabled = true) {
+export function useGpuPrometheus(serverId: string, enabled = true) {
   return useQuery({
-    queryKey: ['gpu-realtime', serverId],
-    queryFn: () => reportsApi.getGpuRealtime(serverId),
+    queryKey: ['gpu-prometheus', serverId],
+    queryFn: () => reportsApi.getGpuPrometheus(serverId),
     enabled: enabled && !!serverId,
-    staleTime: 10_000,
-    refetchInterval: 10_000,
+    staleTime: 15_000,
+    refetchInterval: 15_000,
+  });
+}
+
+export function useGpuPrometheusRange(serverId: string, range: string, enabled = true) {
+  return useQuery({
+    queryKey: ['gpu-prometheus-range', serverId, range],
+    queryFn: () => reportsApi.getGpuPrometheusRange(serverId, range),
+    enabled: enabled && !!serverId,
+    staleTime: 15_000,
+    refetchInterval: 15_000,
   });
 }
 

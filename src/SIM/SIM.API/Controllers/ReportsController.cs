@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using SIM.Application.UseCases.Reports.Queries.GetContainerReport;
 using SIM.Application.UseCases.Reports.Queries.GetGpuAvailability;
 using SIM.Application.UseCases.Reports.Queries.GetGpuDailyReport;
-using SIM.Application.UseCases.Reports.Queries.GetGpuRealtime;
 using SIM.Application.UseCases.Reports.Queries.GetGpuReport;
 
 namespace SIM.API.Controllers;
@@ -50,12 +49,6 @@ public class ReportsController : ControllerBase
             ServerId = serverId,
             Range = range,
         }, ct));
-    }
-
-    [HttpGet("gpu-realtime/{serverId:guid}")]
-    public async Task<IActionResult> GetGpuRealtime(Guid serverId, CancellationToken ct)
-    {
-        return Ok(await _sender.Send(new GetGpuRealtimeQuery { ServerId = serverId }, ct));
     }
 
     [HttpGet("gpu-daily")]
