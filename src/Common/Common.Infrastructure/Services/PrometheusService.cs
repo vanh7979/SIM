@@ -102,7 +102,7 @@ public class PrometheusService
                         ? valueEl.GetString() ?? "0"
                         : valueEl.GetRawText();
 
-                    var gpuIndex = labels.TryGetProperty("gpu", out var g) ? g.GetInt32() : 0;
+                    var gpuIndex = labels.TryGetProperty("gpu", out var g) && int.TryParse(g.GetString(), out var gi) ? gi : 0;
                     var gpuName = labels.TryGetProperty("gpu_name", out var n) ? n.GetString() ?? "" : "";
 
                     var existing = results.FirstOrDefault(r => r.GpuIndex == gpuIndex);
@@ -154,7 +154,7 @@ public class PrometheusService
                 foreach (var item in result.EnumerateArray())
                 {
                     var labels    = item.GetProperty("metric");
-                    var gpuIndex  = labels.TryGetProperty("gpu",      out var g) ? g.GetInt32()    : 0;
+                    var gpuIndex  = labels.TryGetProperty("gpu",      out var g) && int.TryParse(g.GetString(), out var gi) ? gi : 0;
                     var gpuName   = labels.TryGetProperty("gpu_name", out var n) ? n.GetString()!  : "";
 
                     var existing = results.FirstOrDefault(r => r.GpuIndex == gpuIndex);

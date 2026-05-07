@@ -405,7 +405,6 @@ function DailyReportSection({ serverId }: { serverId: string }) {
             </LineChart>
           </ResponsiveContainer>
 
-          {/* Summary table */}
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-xs font-mono">
               <thead>
