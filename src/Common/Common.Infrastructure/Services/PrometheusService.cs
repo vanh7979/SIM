@@ -189,7 +189,7 @@ public class PrometheusService
 
     public async Task<List<GpuContainerMetricRangeResult>> GetGpuContainerMetricsRangeAsync(string agentInstance, DateTimeOffset start, DateTimeOffset end, string step)
     {
-        var results = new List<GpuContainerMetricRangeResult>();
+        var merged = new Dictionary<string, GpuContainerMetricRangeResult>(StringComparer.OrdinalIgnoreCase);
         try
         {
             var query = $"agent_gpu_container_memory_used_mb{{instance='{agentInstance}'}}";
@@ -216,18 +216,39 @@ public class PrometheusService
                     })
                     .ToList();
 
-                results.Add(new GpuContainerMetricRangeResult
+                var key = containerId == "host" ? $"host:{containerName}" : containerId;
+
+                if (merged.TryGetValue(key, out var existing))
                 {
-                    ContainerId = containerId,
-                    ContainerName = containerId == "host" ? $"host: {containerName}" : containerName,
-                    MemoryUsedMb = points,
-                });
+                    existing.MemoryUsedMb.AddRange(points);
+                    if (!IsHash(containerName) && IsHash(existing.ContainerName))
+                        existing.ContainerName = containerName;
+                }
+                else
+                {
+                    merged[key] = new GpuContainerMetricRangeResult
+                    {
+                        ContainerId = containerId,
+                        ContainerName = containerId == "host" ? $"host: {containerName}" : containerName,
+                        MemoryUsedMb = points,
+                    };
+                }
             }
         }
         catch { }
 
-        return results;
+        foreach (var r in merged.Values)
+        {
+            r.MemoryUsedMb = r.MemoryUsedMb.OrderBy(p => p.Timestamp).ToList();
+            if (IsHash(r.ContainerName))
+                r.ContainerName = r.ContainerId;
+        }
+
+        return merged.Values.ToList();
     }
+
+    private static bool IsHash(string name) =>
+        name.Length >= 12 && name.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
     public async Task<List<GpuContainerMetricResult>> GetGpuContainerMetricsAsync(string agentInstance)
     {

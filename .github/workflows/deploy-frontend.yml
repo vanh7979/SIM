@@ -42,5 +42,5 @@ jobs:
           script: |
             cd ~/sim-stack
             docker compose pull sim-frontend
-            docker compose up -d sim-frontend
+            docker compose up -d --force-recreate sim-frontend
             docker image prune -f

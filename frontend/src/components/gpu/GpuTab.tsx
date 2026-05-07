@@ -305,14 +305,28 @@ function mergeContainerTimeSeries(
   containers: GpuContainerRangeDto[],
   range: ChartRange,
 ): ChartPoint[] {
-  const map = new Map<number, ChartPoint>();
+  const allTimestamps = new Set<number>();
+  const names = containers.map((c) => c.containerName);
+
   for (const c of containers) {
-    for (const pt of c.memoryUsedMb) {
-      if (!map.has(pt.timestamp)) map.set(pt.timestamp, { label: formatTimestamp(pt.timestamp, range) });
-      map.get(pt.timestamp)![c.containerName] = pt.value;
-    }
+    for (const pt of c.memoryUsedMb) allTimestamps.add(pt.timestamp);
   }
-  return Array.from(map.entries()).sort(([a], [b]) => a - b).map(([, v]) => v);
+
+  const sorted = Array.from(allTimestamps).sort((a, b) => a - b);
+  const lookups = new Map<string, Map<number, number>>();
+  for (const c of containers) {
+    const m = new Map<number, number>();
+    for (const pt of c.memoryUsedMb) m.set(pt.timestamp, pt.value);
+    lookups.set(c.containerName, m);
+  }
+
+  return sorted.map((ts) => {
+    const point: ChartPoint = { label: formatTimestamp(ts, range) };
+    for (const name of names) {
+      point[name] = lookups.get(name)?.get(ts) ?? 0;
+    }
+    return point;
+  });
 }
 
 function ContainerVramHistorySection({ serverId }: { serverId: string }) {

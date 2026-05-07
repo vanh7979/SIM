@@ -40,5 +40,5 @@ jobs:
           script: |
             cd ~/sim-stack
             docker compose pull sim-api
-            docker compose up -d sim-api
+            docker compose up -d --force-recreate sim-api
             docker image prune -f
