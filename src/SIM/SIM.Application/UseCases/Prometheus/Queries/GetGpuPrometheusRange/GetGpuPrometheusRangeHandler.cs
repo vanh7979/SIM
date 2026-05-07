@@ -33,11 +33,14 @@ public class GetGpuPrometheusRangeHandler : IRequestHandler<GetGpuPrometheusRang
         var start = end - ParseDuration(request.Range);
         var step  = ResolveStep(request.Range);
 
-        var gpuMetrics = await _prometheus.GetGpuMetricsRangeAsync(agentInstance, start, end, step);
+        var gpuMetricsTask = _prometheus.GetGpuMetricsRangeAsync(agentInstance, start, end, step);
+        var containerMetricsTask = _prometheus.GetGpuContainerMetricsRangeAsync(agentInstance, start, end, step);
+
+        await Task.WhenAll(gpuMetricsTask, containerMetricsTask);
 
         return new GpuPrometheusRangeResponse
         {
-            GpuCards = gpuMetrics.Select(g => new GpuCardRangeDto
+            GpuCards = gpuMetricsTask.Result.Select(g => new GpuCardRangeDto
             {
                 GpuIndex          = g.GpuIndex,
                 GpuName           = g.GpuName,
@@ -45,6 +48,11 @@ public class GetGpuPrometheusRangeHandler : IRequestHandler<GetGpuPrometheusRang
                 MemoryUsedMb       = g.MemoryUsedMb.Select(Map).ToList(),
                 TemperatureCelsius = g.TemperatureCelsius.Select(Map).ToList(),
                 PowerDrawWatts     = g.PowerDrawWatts.Select(Map).ToList(),
+            }).ToList(),
+            ContainerUsage = containerMetricsTask.Result.Select(c => new GpuContainerRangeDto
+            {
+                ContainerName = c.ContainerName,
+                MemoryUsedMb  = c.MemoryUsedMb.Select(Map).ToList(),
             }).ToList(),
         };
     }

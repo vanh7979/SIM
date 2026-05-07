@@ -3,6 +3,7 @@ import time
 from fastapi import APIRouter, Response
 
 from app.core.config import CONFIG
+from app.services.docker_service import DockerService
 from app.services.gpu_service import GpuService
 from app.services.system import (
     count_ssh_login_failures,
@@ -31,6 +32,11 @@ from app.services.system import (
 router = APIRouter()
 
 _gpu_svc = GpuService()
+
+try:
+    _docker_svc = DockerService()
+except RuntimeError:
+    _docker_svc = None
 
 _cache = {
     "data": "",
@@ -303,7 +309,14 @@ def generate_metrics() -> list[str]:
     # ── 11. GPU METRICS ────────────────────────────────────────────────────────
     if _gpu_svc.is_available():
         gpu_info = _gpu_svc.get_gpu_info()
-        gpu_containers = _gpu_svc.get_gpu_container_usage()
+        id_to_name = {}
+        if _docker_svc:
+            try:
+                for c in _docker_svc.get_containers():
+                    id_to_name[c["id"]] = c["name"]
+            except Exception:
+                pass
+        gpu_containers = _gpu_svc.get_gpu_container_usage(id_to_name or None)
 
         lines += [
             "# HELP agent_gpu_count Number of GPUs detected",

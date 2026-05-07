@@ -76,8 +76,14 @@ export interface GpuCardRangeDto {
   powerDrawWatts: GpuTimeSeriesPointDto[];
 }
 
+export interface GpuContainerRangeDto {
+  containerName: string;
+  memoryUsedMb: GpuTimeSeriesPointDto[];
+}
+
 export interface GpuPrometheusRangeResponse {
   gpuCards: GpuCardRangeDto[];
+  containerUsage: GpuContainerRangeDto[];
   hasGpu: boolean;
 }
 

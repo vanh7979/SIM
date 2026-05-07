@@ -187,6 +187,48 @@ public class PrometheusService
         return results.OrderBy(r => r.GpuIndex).ToList();
     }
 
+    public async Task<List<GpuContainerMetricRangeResult>> GetGpuContainerMetricsRangeAsync(string agentInstance, DateTimeOffset start, DateTimeOffset end, string step)
+    {
+        var results = new List<GpuContainerMetricRangeResult>();
+        try
+        {
+            var query = $"agent_gpu_container_memory_used_mb{{instance='{agentInstance}'}}";
+            var url = $"/api/v1/query_range" +
+                      $"?query={Uri.EscapeDataString(query)}" +
+                      $"&start={start.ToUnixTimeSeconds()}" +
+                      $"&end={end.ToUnixTimeSeconds()}" +
+                      $"&step={Uri.EscapeDataString(step)}";
+
+            var response = await _http.GetFromJsonAsync<JsonElement>(url);
+            var result = response.GetProperty("data").GetProperty("result");
+
+            foreach (var item in result.EnumerateArray())
+            {
+                var labels = item.GetProperty("metric");
+                var containerId = labels.TryGetProperty("container_id", out var c) ? c.GetString() ?? "" : "";
+                var containerName = labels.TryGetProperty("container_name", out var n) ? n.GetString() ?? "" : "";
+
+                var points = item.GetProperty("values").EnumerateArray()
+                    .Select(v => new GpuTimeSeriesPoint
+                    {
+                        Timestamp = v[0].GetInt64(),
+                        Value = double.TryParse(v[1].GetString(), out var d) ? d : 0,
+                    })
+                    .ToList();
+
+                results.Add(new GpuContainerMetricRangeResult
+                {
+                    ContainerId = containerId,
+                    ContainerName = containerId == "host" ? $"host: {containerName}" : containerName,
+                    MemoryUsedMb = points,
+                });
+            }
+        }
+        catch { }
+
+        return results;
+    }
+
     public async Task<List<GpuContainerMetricResult>> GetGpuContainerMetricsAsync(string agentInstance)
     {
         var results = new List<GpuContainerMetricResult>();
@@ -258,4 +300,11 @@ public class GpuContainerMetricResult
     public string ContainerId { get; set; } = "";
     public string ContainerName { get; set; } = "";
     public double GpuMemoryUsedMb { get; set; }
+}
+
+public class GpuContainerMetricRangeResult
+{
+    public string ContainerId { get; set; } = "";
+    public string ContainerName { get; set; } = "";
+    public List<GpuTimeSeriesPoint> MemoryUsedMb { get; set; } = new();
 }
