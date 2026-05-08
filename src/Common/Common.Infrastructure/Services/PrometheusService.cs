@@ -247,8 +247,17 @@ public class PrometheusService
         return merged.Values.ToList();
     }
 
-    private static bool IsHash(string name) =>
-        name.Length >= 12 && name.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
+    private static bool IsHash(string name)
+    {
+        if (name.Length < 12) return false;
+        int hexLen = 0;
+        foreach (var c in name)
+        {
+            if (c is >= '0' and <= '9' or >= 'a' and <= 'f') hexLen++;
+            else break;
+        }
+        return hexLen >= 12;
+    }
 
     public async Task<List<GpuContainerMetricResult>> GetGpuContainerMetricsAsync(string agentInstance)
     {

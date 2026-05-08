@@ -107,7 +107,7 @@ const CHART_RANGE_LABELS: Record<ChartRange, string> = {
   '24h': '24 hours', '7d': '7 days', '14d': '14 days',
 };
 
-interface ChartPoint { label: string; [key: string]: number | string | undefined }
+interface ChartPoint { label: string; [key: string]: number | string }
 
 function formatTimestamp(ts: number, range: ChartRange): string {
   const d = new Date(ts * 1000);
@@ -305,25 +305,28 @@ function mergeContainerTimeSeries(
   containers: GpuContainerRangeDto[],
   range: ChartRange,
 ): ChartPoint[] {
-  const allTimestamps = new Set<number>();
-  const names = containers.map((c) => c.containerName);
-
+  // Merge containers with the same name (same container recreated over time)
+  // by taking max value at each timestamp.
+  const merged = new Map<string, Map<number, number>>();
   for (const c of containers) {
-    for (const pt of c.memoryUsedMb) allTimestamps.add(pt.timestamp);
+    if (!merged.has(c.containerName)) merged.set(c.containerName, new Map());
+    const m = merged.get(c.containerName)!;
+    for (const pt of c.memoryUsedMb) {
+      m.set(pt.timestamp, Math.max(m.get(pt.timestamp) ?? 0, pt.value));
+    }
+  }
+
+  const names = Array.from(merged.keys());
+  const allTimestamps = new Set<number>();
+  for (const m of merged.values()) {
+    for (const ts of m.keys()) allTimestamps.add(ts);
   }
 
   const sorted = Array.from(allTimestamps).sort((a, b) => a - b);
-  const lookups = new Map<string, Map<number, number>>();
-  for (const c of containers) {
-    const m = new Map<number, number>();
-    for (const pt of c.memoryUsedMb) m.set(pt.timestamp, pt.value);
-    lookups.set(c.containerName, m);
-  }
-
   return sorted.map((ts) => {
     const point: ChartPoint = { label: formatTimestamp(ts, range) };
     for (const name of names) {
-      point[name] = lookups.get(name)?.get(ts);
+      point[name] = merged.get(name)?.get(ts) ?? 0;
     }
     return point;
   });
@@ -335,8 +338,8 @@ function ContainerVramHistorySection({ serverId }: { serverId: string }) {
   const { data, isLoading } = useGpuPrometheusRange(serverId, range);
 
   const containerUsage = data?.containerUsage ?? [];
-  const containerNames = containerUsage.map((c) => c.containerName);
   const chartData = mergeContainerTimeSeries(containerUsage, range);
+  const containerNames = Array.from(new Set(containerUsage.map((c) => c.containerName)));
 
   const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
   const tickColor = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.45)';
@@ -406,7 +409,6 @@ function ContainerVramHistorySection({ serverId }: { serverId: string }) {
                   strokeWidth={1.5}
                   name={name}
                   isAnimationActive={false}
-                  connectNulls={true}
                 />
               ))}
             </LineChart>
