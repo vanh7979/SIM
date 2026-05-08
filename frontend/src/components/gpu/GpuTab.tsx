@@ -107,7 +107,7 @@ const CHART_RANGE_LABELS: Record<ChartRange, string> = {
   '24h': '24 hours', '7d': '7 days', '14d': '14 days',
 };
 
-interface ChartPoint { label: string; [key: string]: number | string }
+interface ChartPoint { label: string; [key: string]: number | string | undefined }
 
 function formatTimestamp(ts: number, range: ChartRange): string {
   const d = new Date(ts * 1000);
@@ -323,7 +323,7 @@ function mergeContainerTimeSeries(
   return sorted.map((ts) => {
     const point: ChartPoint = { label: formatTimestamp(ts, range) };
     for (const name of names) {
-      point[name] = lookups.get(name)?.get(ts) ?? 0;
+      point[name] = lookups.get(name)?.get(ts);
     }
     return point;
   });
@@ -406,6 +406,7 @@ function ContainerVramHistorySection({ serverId }: { serverId: string }) {
                   strokeWidth={1.5}
                   name={name}
                   isAnimationActive={false}
+                  connectNulls={true}
                 />
               ))}
             </LineChart>
