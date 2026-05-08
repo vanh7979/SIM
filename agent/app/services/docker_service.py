@@ -6,6 +6,7 @@ import subprocess
 import threading
 import time
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import docker
@@ -31,43 +32,53 @@ class DockerService:
         t = threading.Thread(target=self._stats_loop, daemon=True)
         t.start()
 
+    def _fetch_one_stats(self, container) -> tuple[str, dict] | None:
+        try:
+            s = container.stats(stream=False)
+            cid = container.short_id
+
+            cpu_delta = (
+                s["cpu_stats"]["cpu_usage"]["total_usage"]
+                - s["precpu_stats"]["cpu_usage"]["total_usage"]
+            )
+            sys_delta = (
+                s["cpu_stats"].get("system_cpu_usage", 0)
+                - s["precpu_stats"].get("system_cpu_usage", 0)
+            )
+            num_cpus = s["cpu_stats"].get("online_cpus") or len(
+                s["cpu_stats"]["cpu_usage"].get("percpu_usage") or [1]
+            )
+            cpu_pct = (cpu_delta / sys_delta * num_cpus * 100.0) if sys_delta > 0 else 0.0
+
+            mem = s.get("memory_stats", {})
+            mem_usage = mem.get("usage", 0)
+            mem_limit = mem.get("limit", 1)
+            mem_pct = (mem_usage / mem_limit * 100.0) if mem_limit else 0.0
+            mem_mb = mem_usage / (1024 * 1024)
+
+            return cid, {
+                "cpu_percent": round(cpu_pct, 2),
+                "memory_percent": round(mem_pct, 2),
+                "memory_used_mb": round(mem_mb, 2),
+            }
+        except Exception:
+            return None
+
     def _stats_loop(self):
         while True:
             try:
-                proc = subprocess.run(
-                    ["docker", "stats", "--no-stream", "--format",
-                     "{{.ID}}\t{{.CPUPerc}}\t{{.MemPerc}}\t{{.MemUsage}}"],
-                    capture_output=True, text=True, timeout=30,
-                )
-                if proc.returncode == 0:
-                    new_cache: dict[str, dict] = {}
-                    for line in proc.stdout.strip().splitlines():
-                        parts = line.split("\t")
-                        if len(parts) < 4:
-                            continue
-                        cid = parts[0]
-                        cpu_str = parts[1].replace("%", "").strip()
-                        mem_pct_str = parts[2].replace("%", "").strip()
-                        mem_usage_str = parts[3].split("/")[0].strip()
-
-                        cpu = float(cpu_str) if cpu_str else 0.0
-                        mem_pct = float(mem_pct_str) if mem_pct_str else 0.0
-
-                        mem_used_mb = 0.0
-                        if "GiB" in mem_usage_str:
-                            mem_used_mb = float(mem_usage_str.replace("GiB", "").strip()) * 1024
-                        elif "MiB" in mem_usage_str:
-                            mem_used_mb = float(mem_usage_str.replace("MiB", "").strip())
-                        elif "KiB" in mem_usage_str:
-                            mem_used_mb = float(mem_usage_str.replace("KiB", "").strip()) / 1024
-
-                        new_cache[cid] = {
-                            "cpu_percent": round(cpu, 2),
-                            "memory_percent": round(mem_pct, 2),
-                            "memory_used_mb": round(mem_used_mb, 2),
-                        }
-                    with self._stats_lock:
-                        self._stats_cache = new_cache
+                containers = self.client.containers.list()
+                new_cache: dict[str, dict] = {}
+                with ThreadPoolExecutor(max_workers=min(8, max(1, len(containers)))) as pool:
+                    for result in as_completed(
+                        pool.submit(self._fetch_one_stats, c) for c in containers
+                    ):
+                        entry = result.result()
+                        if entry:
+                            cid, data = entry
+                            new_cache[cid] = data
+                with self._stats_lock:
+                    self._stats_cache = new_cache
             except Exception as e:
                 logger.warning("Background stats collection failed: %s", e)
             time.sleep(15)
