@@ -5,13 +5,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
-from app.services.docker_service import DockerService
-
-try:
-    docker_svc = DockerService()
-except RuntimeError as e:
-    print(f"Warning: {e}")
-    docker_svc = None
+from app.services.singletons import docker_svc
 
 router = APIRouter()
 

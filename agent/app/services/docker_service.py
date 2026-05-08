@@ -70,7 +70,7 @@ class DockerService:
                         self._stats_cache = new_cache
             except Exception as e:
                 logger.warning("Background stats collection failed: %s", e)
-            time.sleep(5)
+            time.sleep(15)
 
     # ------------------------------------------------------------------
     # Containers

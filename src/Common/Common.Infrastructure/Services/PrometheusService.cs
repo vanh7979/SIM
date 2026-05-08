@@ -241,10 +241,17 @@ public class PrometheusService
         {
             r.MemoryUsedMb = r.MemoryUsedMb.OrderBy(p => p.Timestamp).ToList();
             if (IsHash(r.ContainerName))
-                r.ContainerName = r.ContainerId;
+            {
+                var dashIdx = r.ContainerName.IndexOf('-');
+                r.ContainerName = dashIdx > 0
+                    ? r.ContainerName[(dashIdx + 1)..]
+                    : r.ContainerId;
+            }
         }
 
-        return merged.Values.ToList();
+        return merged.Values
+            .Where(r => !IsHash(r.ContainerName))
+            .ToList();
     }
 
     private static bool IsHash(string name)

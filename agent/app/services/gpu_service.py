@@ -45,7 +45,7 @@ class GpuService:
                 self._collect_gpu_processes()
             except Exception as e:
                 logger.warning("GPU collection failed: %s", e)
-            time.sleep(5)
+            time.sleep(15)
 
     def _collect_gpu_info(self):
         proc = _nvidia_smi([

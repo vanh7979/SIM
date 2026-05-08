@@ -3,8 +3,6 @@ import time
 from fastapi import APIRouter, Response
 
 from app.core.config import CONFIG
-from app.services.docker_service import DockerService
-from app.services.gpu_service import GpuService
 from app.services.system import (
     count_ssh_login_failures,
     extract_process_name,
@@ -31,12 +29,7 @@ from app.services.system import (
 
 router = APIRouter()
 
-_gpu_svc = GpuService()
-
-try:
-    _docker_svc = DockerService()
-except RuntimeError:
-    _docker_svc = None
+from app.services.singletons import docker_svc as _docker_svc, gpu_svc as _gpu_svc
 
 _cache = {
     "data": "",
@@ -401,7 +394,7 @@ def health():
 @router.get("/metrics")
 def metrics():
     now = time.time()
-    if _cache["data"] and now - _cache["ts"] < 10:
+    if _cache["data"] and now - _cache["ts"] < 15:
         return Response(_cache["data"], media_type="text/plain")
     lines = generate_metrics()
     body = "\n".join(lines) + "\n"
