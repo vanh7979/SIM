@@ -271,8 +271,8 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
               <span className="text-xs font-mono text-foreground/50">Breakdown</span>
               <span className="text-xs font-mono text-foreground/30 ml-auto">{filtered.length} containers</span>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
+              <table className="w-full text-sm min-w-[560px]">
                 <thead>
                   <tr className="border-b border-border text-foreground/40 text-xs font-mono">
                     <th className="text-left px-4 py-2 font-medium">Container</th>

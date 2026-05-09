@@ -365,18 +365,18 @@ export default function ServersPage() {
     <div className="min-h-screen bg-background">
       <div className="servers-bg-grid" />
 
-      <div className="relative max-w-6xl mx-auto px-8 py-12">
+      <div className="relative max-w-6xl mx-auto px-4 py-8 sm:px-8 sm:py-12">
 
         {/* Page header */}
-        <div className="flex items-end justify-between mb-12 gap-8">
+        <div className="flex flex-wrap items-end justify-between mb-8 sm:mb-12 gap-4 sm:gap-8">
           <div>
             <p className="page-eyebrow">Infrastructure</p>
-            <h1 className="text-[36px] font-bold tracking-tight leading-none text-foreground/95">
+            <h1 className="text-[28px] sm:text-[36px] font-bold tracking-tight leading-none text-foreground/95">
               Servers
             </h1>
           </div>
 
-          <div className="flex items-center gap-4 pb-1">
+          <div className="flex items-center gap-3 sm:gap-4 pb-1 flex-wrap">
             {/* Stats */}
             {!loading && servers.length > 0 && (
               <>
@@ -415,12 +415,12 @@ export default function ServersPage() {
                 href={GRAFANA_FLEET_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-mono border border-border
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-sm font-mono border border-border
                   text-foreground/45 hover:text-foreground/75 hover:bg-muted hover:border-border/80
                   transition-all duration-150 select-none"
               >
                 <BarChart2 size={14} />
-                Fleet Dashboard
+                <span className="hidden sm:inline">Fleet Dashboard</span>
                 <ExternalLink size={12} className="opacity-50" />
               </a>
 
@@ -428,10 +428,10 @@ export default function ServersPage() {
                 <button
                   type="button"
                   onClick={() => setModal({ open: true, mode: 'create' })}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-mono font-medium bg-[#00ffb2] text-[#060a08] hover:bg-[#00e6a0] shadow-[0_0_16px_rgba(0,255,178,0.15)] hover:shadow-[0_0_24px_rgba(0,255,178,0.28)] active:scale-[0.98] transition-all duration-150"
+                  className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-sm font-mono font-medium bg-[#00ffb2] text-[#060a08] hover:bg-[#00e6a0] shadow-[0_0_16px_rgba(0,255,178,0.15)] hover:shadow-[0_0_24px_rgba(0,255,178,0.28)] active:scale-[0.98] transition-all duration-150"
                 >
                   <PlusCircle size={15} />
-                  Add Server
+                  <span className="hidden sm:inline">Add Server</span>
                 </button>
               )}
             </div>

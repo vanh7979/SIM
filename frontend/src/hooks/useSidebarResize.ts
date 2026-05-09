@@ -2,10 +2,31 @@ import { useCallback, useEffect, useState } from 'react';
 
 const MIN_W = 200;
 const MAX_W = 450;
-const DEFAULT_W = 256; // 64 * 4 = w-64
+const DEFAULT_W = 256;
+const MOBILE_BREAKPOINT = 768;
 
 export function useSidebarResize() {
-  const [width, setWidth] = useState(DEFAULT_W);
+  const isMobile = () => window.innerWidth < MOBILE_BREAKPOINT;
+  const [width, setWidth]           = useState(() => isMobile() ? 0 : DEFAULT_W);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Collapse/expand on resize
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth >= MOBILE_BREAKPOINT) {
+        setMobileOpen(false);
+        setWidth((w) => w === 0 ? DEFAULT_W : w);
+      } else {
+        setWidth(0);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const toggleMobile = useCallback(() => {
+    setMobileOpen((v) => !v);
+  }, []);
 
   const onResizeStart = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -31,10 +52,9 @@ export function useSidebarResize() {
     window.addEventListener('mouseup', onUp);
   }, [width]);
 
-  // Keep CSS variable in sync so Header and other fixed elements can read it
   useEffect(() => {
     document.documentElement.style.setProperty('--sidebar-w', `${width}px`);
   }, [width]);
 
-  return { width, onResizeStart };
+  return { width, onResizeStart, mobileOpen, toggleMobile };
 }

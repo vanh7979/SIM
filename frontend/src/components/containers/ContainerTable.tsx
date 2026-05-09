@@ -108,15 +108,15 @@ export default function ContainerTable({ serverId, containers, isFetching, pendi
         </button>
       </div>
 
-      <div className="table-header">
-        <span>Name</span>
-        <span>Status</span>
-        <SortHeader label="CPU" sortKeyName="cpu" />
-        <SortHeader label="Memory" sortKeyName="memory" />
-        <span style={{ textAlign: 'center' }}>Actions</span>
-      </div>
+      <div className="container-table-wrap flex-1 overflow-y-auto">
+        <div className="table-header">
+          <span>Name</span>
+          <span>Status</span>
+          <SortHeader label="CPU" sortKeyName="cpu" />
+          <SortHeader label="Memory" sortKeyName="memory" />
+          <span style={{ textAlign: 'center' }}>Actions</span>
+        </div>
 
-      <div className="flex-1 overflow-y-auto">
         {visible.length === 0
           ? <div className="flex items-center justify-center h-24 text-sm font-mono text-foreground/30">No containers found</div>
           : visible.map((c, i) => (

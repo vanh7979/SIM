@@ -238,7 +238,7 @@ export default function AdminReportsPage() {
   }, [selectedName, selectedServerId]);
 
   return (
-    <div ref={scrollRef} className="p-6 space-y-6 overflow-y-auto h-[calc(100vh-56px)]">
+    <div ref={scrollRef} className="p-4 sm:p-6 space-y-5 sm:space-y-6 overflow-y-auto h-[calc(100vh-56px)]">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2.5">
@@ -288,8 +288,8 @@ export default function AdminReportsPage() {
               <span className="text-sm font-mono text-foreground/60">Detailed Breakdown</span>
               <span className="text-xs font-mono text-foreground/30 ml-auto">{filtered.length} containers</span>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto -webkit-overflow-scrolling-touch">
+              <table className="w-full text-sm min-w-[640px]">
                 <thead>
                   <tr className="border-b border-border text-foreground/40 text-xs font-mono">
                     <th className="text-left px-4 py-2.5 font-medium">Container</th>

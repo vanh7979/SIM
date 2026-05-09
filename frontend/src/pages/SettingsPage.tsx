@@ -14,7 +14,6 @@ import {
   User,
   Monitor,
   Bell,
-  ArrowLeft,
 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { authApi } from "@/api/auth";
@@ -293,7 +292,6 @@ export default function SettingsPage() {
   const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from;
   const [searchParams] = useSearchParams();
   const section = (searchParams.get("section") ?? "account") as Section;
   const [oldPwd, setOldPwd] = useState("");
@@ -334,18 +332,6 @@ export default function SettingsPage() {
       <div className="servers-bg-grid" />
       <div className="relative max-w-lg">
 
-        {from && (
-          <button
-            type="button"
-            onClick={() => navigate(from)}
-            className="flex items-center gap-1.5 mb-6 text-xs font-mono
-              text-foreground/40 hover:text-foreground/75 transition-colors"
-          >
-            <ArrowLeft size={13} strokeWidth={2} />
-            Back
-          </button>
-        )}
-
         <p className="text-xs font-mono uppercase tracking-[0.2em] text-foreground/25 mb-2">Settings</p>
         <h1 className="text-2xl font-bold text-foreground/90 mb-6">Settings</h1>
 
@@ -355,7 +341,7 @@ export default function SettingsPage() {
             <button
               key={key}
               type="button"
-              onClick={() => navigate(`/settings?section=${key}`)}
+              onClick={() => navigate(`/settings?section=${key}`, { state: location.state })}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-mono transition-all
                 ${section === key
                   ? "bg-foreground/[8%] text-foreground/85 shadow-sm"

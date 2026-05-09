@@ -1,15 +1,16 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useMatch, useLocation, Link } from "react-router-dom";
-import { LogOut, ChevronDown, Settings, ChevronRight, Loader2 } from "lucide-react";
+import { LogOut, ChevronDown, Settings, ChevronRight, ArrowLeft, Loader2, Menu } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useServerDetail } from "@/hooks/useServers";
 import { useBackgroundJobsStore } from "@/store/backgroundJobsStore";
 
 interface HeaderProps {
   sidebarWidth: number;
+  onMenuClick: () => void;
 }
 
-export default function Header({ sidebarWidth }: HeaderProps) {
+export default function Header({ sidebarWidth, onMenuClick }: HeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const user   = useAuthStore((s) => s.user);
@@ -17,10 +18,12 @@ export default function Header({ sidebarWidth }: HeaderProps) {
   const [open, setOpen] = useState(false);
   const dropRef = useRef<HTMLDivElement>(null);
 
-  const serverMatch = useMatch('/servers/:serverId');
-  const serverId    = serverMatch?.params?.serverId ?? '';
+  const serverMatch    = useMatch('/servers/:serverId');
+  const settingsMatch  = useMatch('/settings');
+  const serverId       = serverMatch?.params?.serverId ?? '';
   const { data: server } = useServerDetail(serverId);
-  const serverName  = server?.name ?? serverId;
+  const serverName     = server?.name ?? serverId;
+  const from           = settingsMatch ? (location.state as { from?: string } | null)?.from : null;
   const activeJobs  = useBackgroundJobsStore(s => s.jobs);
 
   useEffect(() => {
@@ -53,8 +56,28 @@ export default function Header({ sidebarWidth }: HeaderProps) {
         bg-sidebar/80 backdrop-blur-md border-b border-border"
       style={{ left: sidebarWidth }}
     >
-      {/* Left: breadcrumb khi ở server detail */}
-      {serverMatch ? (
+      {/* Hamburger — mobile only */}
+      <button
+        type="button"
+        onClick={onMenuClick}
+        className="md:hidden mr-2 p-1.5 rounded-lg text-foreground/45 hover:text-foreground/80
+          hover:bg-muted transition-colors flex-shrink-0"
+      >
+        <Menu size={17} strokeWidth={2} />
+      </button>
+
+      {/* Left: breadcrumb / back button */}
+      {from ? (
+        <button
+          type="button"
+          onClick={() => navigate(from)}
+          className="flex items-center gap-1.5 text-xs font-mono
+            text-foreground/45 hover:text-foreground/80 transition-colors"
+        >
+          <ArrowLeft size={13} strokeWidth={2} />
+          Back
+        </button>
+      ) : serverMatch ? (
         <div className="flex items-center gap-1.5 min-w-0">
           <Link
             to="/servers"

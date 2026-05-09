@@ -39,15 +39,18 @@ function SidebarLink({ to, icon, label }: NavItem) {
 interface SidebarProps {
   width: number;
   onResizeStart: (e: React.MouseEvent) => void;
+  mobileOpen: boolean;
+  onMobileClose: () => void;
 }
 
-export default function Sidebar({ width, onResizeStart }: SidebarProps) {
+export default function Sidebar({ width, onResizeStart, mobileOpen, onMobileClose }: SidebarProps) {
   const role = useAuthStore((s) => s.user?.role ?? null);
 
   return (
     <aside
-      className="fixed left-0 top-0 h-screen flex flex-col z-20 bg-sidebar border-r border-border"
-      style={{ width }}
+      className={`fixed left-0 top-0 h-screen flex flex-col z-20 bg-sidebar border-r border-border transition-transform duration-200
+        ${width === 0 ? (mobileOpen ? 'translate-x-0' : '-translate-x-full') : ''}`}
+      style={{ width: width === 0 ? 256 : width }}
     >
 
       {/* Brand */}

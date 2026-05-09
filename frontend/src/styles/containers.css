@@ -15,7 +15,7 @@
 }
 .drawer-panel {
   position: fixed; top: 0; right: 0;
-  width: 540px; height: 100vh;
+  width: min(540px, 100vw); height: 100vh;
   background: var(--card);
   border-left: 1px solid var(--border);
   z-index: 50; display: flex; flex-direction: column;
@@ -23,12 +23,17 @@
 }
 
 /* ── Container rows — 5-column layout ─────────────────── */
+.container-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 .container-row {
   display: grid;
   grid-template-columns: 1fr 110px 80px 100px 270px;
   align-items: center; padding: 0 16px; height: 48px;
   border-bottom: 1px solid var(--border);
   transition: background 0.12s; animation: fadeUp 0.25s ease both;
+  min-width: 640px;
 }
 .container-row:hover  { background: var(--muted); }
 .container-row.disabled { opacity: 0.5; pointer-events: none; }
@@ -51,6 +56,7 @@
   position: sticky; top: 0; z-index: 1;
   font-size: 12px; font-family: ui-monospace,monospace;
   font-weight: 500; color: color-mix(in srgb, var(--foreground) 68%, transparent);
+  min-width: 640px;
 }
 
 .status-badge {
