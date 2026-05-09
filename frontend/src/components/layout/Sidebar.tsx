@@ -43,7 +43,7 @@ interface SidebarProps {
   onMobileClose: () => void;
 }
 
-export default function Sidebar({ width, onResizeStart, mobileOpen, onMobileClose }: SidebarProps) {
+export default function Sidebar({ width, onResizeStart, mobileOpen }: SidebarProps) {
   const role = useAuthStore((s) => s.user?.role ?? null);
 
   return (
