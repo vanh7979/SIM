@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useScrollContainer, ScrollToTopButton } from '@/components/ui/ScrollToTop';
 import { Loader2, Clock, ArrowUpDown, TrendingUp, Search, Activity, MemoryStick } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar,
@@ -182,6 +183,7 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
   const [sort, setSort] = useState<SortBy>('cpu');
   const [search, setSearch] = useState('');
   const chartRef = useRef<HTMLDivElement>(null);
+  const { ref: scrollRef, show: showScrollTop, scrollToTop } = useScrollContainer();
 
   const selectedName = searchParams.get('container') ?? '';
 
@@ -216,7 +218,7 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
   }, [selectedName]);
 
   return (
-    <div className="p-5 space-y-5 overflow-y-auto h-full">
+    <div ref={scrollRef} className="p-5 space-y-5 overflow-y-auto h-full">
       {/* Controls */}
       <div className="flex items-center justify-end gap-2 flex-wrap">
         <select
@@ -341,6 +343,7 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
           )}
         </>
       )}
+      <ScrollToTopButton show={showScrollTop} onClick={scrollToTop} />
     </div>
   );
 }
