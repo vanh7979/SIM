@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Lock,
   Eye,
@@ -14,6 +14,7 @@ import {
   User,
   Monitor,
   Bell,
+  ArrowLeft,
 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { authApi } from "@/api/auth";
@@ -291,6 +292,8 @@ function TestNotificationSection() {
 export default function SettingsPage() {
   const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
   const [searchParams] = useSearchParams();
   const section = (searchParams.get("section") ?? "account") as Section;
   const [oldPwd, setOldPwd] = useState("");
@@ -330,6 +333,18 @@ export default function SettingsPage() {
     <div className="flex-1 overflow-y-auto bg-background px-8 py-12">
       <div className="servers-bg-grid" />
       <div className="relative max-w-lg">
+
+        {from && (
+          <button
+            type="button"
+            onClick={() => navigate(from)}
+            className="flex items-center gap-1.5 mb-6 text-xs font-mono
+              text-foreground/40 hover:text-foreground/75 transition-colors"
+          >
+            <ArrowLeft size={13} strokeWidth={2} />
+            Back
+          </button>
+        )}
 
         <p className="text-xs font-mono uppercase tracking-[0.2em] text-foreground/25 mb-2">Settings</p>
         <h1 className="text-2xl font-bold text-foreground/90 mb-6">Settings</h1>

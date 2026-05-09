@@ -6,12 +6,24 @@ import AppShell         from '@/components/layout/AppShell';
 import LoginPage        from '@/pages/LoginPage';
 import { Loader2 }      from 'lucide-react';
 
-const ServersPage      = lazy(() => import('@/pages/ServersPage'));
-const ServerDetailPage = lazy(() => import('@/pages/ServerDetailPage'));
-const SettingsPage     = lazy(() => import('@/pages/SettingsPage'));
-const AdminUsersPage   = lazy(() => import('@/pages/admin/AdminUsersPage'));
-const AdminAuditPage   = lazy(() => import('@/pages/admin/AdminAuditPage'));
-const AdminReportsPage = lazy(() => import('@/pages/admin/AdminReportsPage'));
+// Reload the page when a lazy chunk fails to load (stale hash after new deploy)
+function lazyReload<T extends React.ComponentType<unknown>>(
+  factory: () => Promise<{ default: T }>,
+) {
+  return lazy(() =>
+    factory().catch(() => {
+      window.location.reload();
+      return new Promise<never>(() => {});
+    }),
+  );
+}
+
+const ServersPage      = lazyReload(() => import('@/pages/ServersPage'));
+const ServerDetailPage = lazyReload(() => import('@/pages/ServerDetailPage'));
+const SettingsPage     = lazyReload(() => import('@/pages/SettingsPage'));
+const AdminUsersPage   = lazyReload(() => import('@/pages/admin/AdminUsersPage'));
+const AdminAuditPage   = lazyReload(() => import('@/pages/admin/AdminAuditPage'));
+const AdminReportsPage = lazyReload(() => import('@/pages/admin/AdminReportsPage'));
 
 const Fallback = () => (
   <div className="flex items-center justify-center h-screen" style={{ background: '#080808' }}>

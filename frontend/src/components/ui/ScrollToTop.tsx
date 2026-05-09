@@ -38,9 +38,9 @@ export function ScrollToTopButton({
         fixed bottom-6 right-6 z-50
         w-9 h-9 rounded-full
         flex items-center justify-center
-        bg-card border border-border
-        text-foreground/45 hover:text-foreground/85
-        hover:border-foreground/25
+        bg-card border border-foreground/20
+        text-foreground/70 hover:text-foreground
+        hover:border-foreground/40
         shadow-md hover:shadow-lg
         transition-all duration-200 ease-out
         ${show ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none'}

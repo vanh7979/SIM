@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate, useMatch, Link } from "react-router-dom";
+import { useNavigate, useMatch, useLocation, Link } from "react-router-dom";
 import { LogOut, ChevronDown, Settings, ChevronRight, Loader2 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useServerDetail } from "@/hooks/useServers";
@@ -11,6 +11,7 @@ interface HeaderProps {
 
 export default function Header({ sidebarWidth }: HeaderProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const user   = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const [open, setOpen] = useState(false);
@@ -40,7 +41,7 @@ export default function Header({ sidebarWidth }: HeaderProps) {
 
   const handleSettings = () => {
     setOpen(false);
-    navigate("/settings");
+    navigate("/settings", { state: { from: location.pathname + location.search } });
   };
 
   const displayName = user?.fullName || user?.username || "—";
