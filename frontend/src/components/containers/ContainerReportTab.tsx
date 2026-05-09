@@ -1,10 +1,12 @@
-import { useState, useMemo } from 'react';
-import { Loader2, Clock, ArrowUpDown, TrendingUp, Search } from 'lucide-react';
+import { useRef, useEffect, useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Loader2, Clock, ArrowUpDown, TrendingUp, Search, Activity, MemoryStick } from 'lucide-react';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, LineChart, Line, Legend,
+  AreaChart, Area, BarChart, Bar,
+  XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, Legend,
 } from 'recharts';
-import { useContainerReport } from '@/hooks/useReports';
+import { useContainerReport, useContainerPrometheusRange } from '@/hooks/useReports';
 import { useUiStore, resolveTheme } from '@/store/uiStore';
 import type { ContainerReportDto } from '@/types/api.types';
 
@@ -18,7 +20,7 @@ const RANGE_LABELS: Record<Range, string> = {
   '7d': 'Last 7 days', '14d': 'Last 14 days',
 };
 
-const colors = { cpu: '#38bdf8', memory: '#a78bfa', memoryMb: '#fb923c' };
+const colors = { cpu: '#38bdf8', memory: '#a78bfa' };
 
 function useIsDark() {
   const theme = useUiStore((s) => s.theme);
@@ -27,22 +29,27 @@ function useIsDark() {
 
 function chartTokens(isDark: boolean) {
   return {
-    grid:        isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)',
-    tick:        isDark ? 'rgba(255,255,255,0.30)' : 'rgba(0,0,0,0.40)',
-    tickY:       isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.50)',
-    tooltipBg:   isDark ? '#1a1a1a' : '#ffffff',
+    grid:          isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)',
+    tick:          isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.45)',
+    tickY:         isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.50)',
+    tooltipBg:     isDark ? '#1a1a1a' : '#ffffff',
     tooltipBorder: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.10)',
     tooltipColor:  isDark ? '#e5e5e5' : '#111111',
-    cursor:      isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)',
+    cursor:        isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)',
   };
 }
 
+function formatTimestamp(ts: number, range: Range): string {
+  const d = new Date(ts * 1000);
+  if (range === '7d' || range === '14d')
+    return d.toLocaleDateString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  if (range === '24h' || range === '6h')
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
 function TopBar({
-  data,
-  dataKey,
-  color,
-  label,
-  onSelect,
+  data, dataKey, color, label, onSelect,
 }: {
   data: ContainerReportDto[];
   dataKey: keyof ContainerReportDto;
@@ -52,7 +59,6 @@ function TopBar({
 }) {
   const isDark = useIsDark();
   const t = chartTokens(isDark);
-
   const chartData = data.slice(0, 10).map((d) => ({
     name: d.containerName.length > 22 ? d.containerName.slice(0, 20) + '…' : d.containerName,
     value: d[dataKey] as number,
@@ -78,30 +84,13 @@ function TopBar({
           >
             <CartesianGrid strokeDasharray="3 3" stroke={t.grid} />
             <XAxis type="number" tick={{ fontSize: 10, fill: t.tick }} />
-            <YAxis
-              type="category"
-              dataKey="name"
-              width={130}
-              tick={{ fontSize: 10, fill: t.tickY }}
-            />
+            <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 10, fill: t.tickY }} />
             <Tooltip
-              contentStyle={{
-                background: t.tooltipBg,
-                border: `1px solid ${t.tooltipBorder}`,
-                borderRadius: 8,
-                fontSize: 11,
-                color: t.tooltipColor,
-              }}
+              contentStyle={{ background: t.tooltipBg, border: `1px solid ${t.tooltipBorder}`, borderRadius: 8, fontSize: 11, color: t.tooltipColor }}
               formatter={(v: unknown) => [`${(v as number).toFixed(2)}%`, label]}
               cursor={{ fill: t.cursor }}
             />
-            <Bar
-              dataKey="value"
-              fill={color}
-              radius={[0, 4, 4, 0]}
-              maxBarSize={20}
-              style={{ cursor: 'pointer' }}
-            />
+            <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} maxBarSize={20} style={{ cursor: 'pointer' }} />
           </BarChart>
         </ResponsiveContainer>
       )}
@@ -109,22 +98,28 @@ function TopBar({
   );
 }
 
-function TimeSeriesPanel({
-  containerName,
-  serverId,
-  range,
-}: {
+function TimeSeriesPanel({ containerName, serverId, range }: {
   containerName: string;
   serverId: string;
   range: Range;
 }) {
   const isDark = useIsDark();
   const t = chartTokens(isDark);
+  const tooltipStyle = {
+    background: t.tooltipBg,
+    border: `1px solid ${t.tooltipBorder}`,
+    borderRadius: 8, fontSize: 11, color: t.tooltipColor,
+  };
 
-  const { data, isLoading } = useContainerReport(
-    { serverId, range, containerName },
-    !!containerName,
-  );
+  const { data, isLoading } = useContainerPrometheusRange(serverId, containerName, range, !!containerName);
+
+  const cpuData  = (data?.cpuPercent    ?? []).map((p) => ({ label: formatTimestamp(p.timestamp, range), value: p.value }));
+  const memData  = (data?.memoryPercent ?? []).map((p) => ({ label: formatTimestamp(p.timestamp, range), value: p.value }));
+
+  const charts = [
+    { id: 'cpu', label: 'CPU %',    icon: <Activity size={12} />,   color: colors.cpu,    data: cpuData },
+    { id: 'mem', label: 'Memory %', icon: <MemoryStick size={12} />, color: colors.memory, data: memData },
+  ];
 
   if (isLoading)
     return (
@@ -133,58 +128,92 @@ function TimeSeriesPanel({
       </div>
     );
 
-  const ts = data?.timeSeries ?? [];
-  if (ts.length === 0)
-    return <p className="text-xs text-foreground/30 text-center py-8">No time series data</p>;
-
-  const chartData = ts.map((p) => ({
-    time: new Date(p.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    cpu: p.cpuPercent,
-    memory: p.memoryPercent,
-  }));
+  const hasData = cpuData.length >= 2 || memData.length >= 2;
+  if (!hasData)
+    return (
+      <div className="flex items-center justify-center py-8 text-xs font-mono text-foreground/25">
+        waiting for data…
+      </div>
+    );
 
   return (
-    <ResponsiveContainer width="100%" height={220}>
-      <LineChart data={chartData} margin={{ left: 0, right: 16 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke={t.grid} />
-        <XAxis dataKey="time" tick={{ fontSize: 9, fill: t.tick }} />
-        <YAxis tick={{ fontSize: 10, fill: t.tick }} unit="%" />
-        <Tooltip
-          contentStyle={{
-            background: t.tooltipBg,
-            border: `1px solid ${t.tooltipBorder}`,
-            borderRadius: 8,
-            fontSize: 11,
-            color: t.tooltipColor,
-          }}
-          formatter={(v: unknown) => `${(v as number).toFixed(2)}%`}
-        />
-        <Legend wrapperStyle={{ fontSize: 11, color: t.tickY }} />
-        <Line type="monotone" dataKey="cpu" stroke={colors.cpu} dot={false} strokeWidth={1.5} name="CPU %" />
-        <Line type="monotone" dataKey="memory" stroke={colors.memory} dot={false} strokeWidth={1.5} name="Mem %" />
-      </LineChart>
-    </ResponsiveContainer>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-border">
+      {charts.map((chart) => (
+        <div key={chart.id} className="bg-card p-4">
+          <div className="flex items-center gap-1.5 mb-3">
+            <span className="text-foreground/35">{chart.icon}</span>
+            <span className="text-xs font-mono text-foreground/50">{chart.label}</span>
+          </div>
+          {chart.data.length < 2 ? (
+            <div className="flex items-center justify-center h-[140px] text-xs text-foreground/25 font-mono">
+              waiting for data…
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={140}>
+              <AreaChart data={chart.data} margin={{ left: 0, right: 8, top: 4, bottom: 0 }}>
+                <defs>
+                  <linearGradient id={`grad-${chart.id}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%"  stopColor={chart.color} stopOpacity={0.2} />
+                    <stop offset="95%" stopColor={chart.color} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke={t.grid} />
+                <XAxis dataKey="label" tick={{ fontSize: 9, fill: t.tick }} interval="preserveStartEnd" />
+                <YAxis tick={{ fontSize: 9, fill: t.tick }} width={38} tickFormatter={(v) => `${v}%`} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => [`${(v as number).toFixed(2)}%`]} />
+                <Area
+                  type="monotone" dataKey="value"
+                  stroke={chart.color} fill={`url(#grad-${chart.id})`}
+                  dot={false} strokeWidth={1.5}
+                  name={chart.label} isAnimationActive={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 
 export default function ContainerReportTab({ serverId }: { serverId: string }) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [range, setRange] = useState<Range>('24h');
   const [sort, setSort] = useState<SortBy>('cpu');
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<ContainerReportDto | null>(null);
+  const chartRef = useRef<HTMLDivElement>(null);
+
+  const selectedName = searchParams.get('container') ?? '';
 
   const { data, isLoading } = useContainerReport({ serverId, range, sort, top: 500 });
   const summary = data?.summary ?? [];
+
+  const selected = useMemo(
+    () => summary.find((r) => r.containerName === selectedName) ?? null,
+    [summary, selectedName],
+  );
 
   const filtered = useMemo(
     () => summary.filter((r) => r.containerName.toLowerCase().includes(search.toLowerCase())),
     [summary, search],
   );
 
-  const handleSelect = (row: ContainerReportDto) =>
-    setSelected((prev) =>
-      prev?.containerName === row.containerName ? null : row,
-    );
+  const handleSelect = (row: ContainerReportDto) => {
+    const next = selected?.containerName === row.containerName ? '' : row.containerName;
+    setSearchParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (next) p.set('container', next);
+      else p.delete('container');
+      return p;
+    }, { replace: true });
+  };
+
+  useEffect(() => {
+    if (selectedName && chartRef.current) {
+      const t = setTimeout(() => chartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+      return () => clearTimeout(t);
+    }
+  }, [selectedName]);
 
   return (
     <div className="p-5 space-y-5 overflow-y-auto h-full">
@@ -192,7 +221,7 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
       <div className="flex items-center justify-end gap-2 flex-wrap">
         <select
           value={range}
-          onChange={(e) => { setRange(e.target.value as Range); setSelected(null); }}
+          onChange={(e) => { setRange(e.target.value as Range); }}
           className="px-2.5 py-1 rounded text-xs font-mono bg-card border border-border
             text-foreground/70 hover:text-foreground/90 outline-none cursor-pointer transition-colors"
         >
@@ -229,20 +258,8 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
         <>
           {/* Bar charts */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <TopBar
-              data={filtered}
-              dataKey="avgCpu"
-              color={colors.cpu}
-              label="Top CPU (avg %)"
-              onSelect={handleSelect}
-            />
-            <TopBar
-              data={filtered}
-              dataKey="avgMemory"
-              color={colors.memory}
-              label="Top Memory (avg %)"
-              onSelect={handleSelect}
-            />
+            <TopBar data={filtered} dataKey="avgCpu"    color={colors.cpu}    label="Top CPU (avg %)"    onSelect={handleSelect} />
+            <TopBar data={filtered} dataKey="avgMemory" color={colors.memory} label="Top Memory (avg %)" onSelect={handleSelect} />
           </div>
 
           {/* Detail table */}
@@ -298,13 +315,23 @@ export default function ContainerReportTab({ serverId }: { serverId: string }) {
             </div>
           </div>
 
-          {/* Time series for selected container */}
+          {/* Time series chart */}
           {selected && (
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-xs font-mono text-foreground/40 mb-3">
-                Trend:{' '}
-                <span className="text-foreground/75">{selected.containerName}</span>
-              </p>
+            <div ref={chartRef} className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-border flex items-center gap-2">
+                <Activity size={13} className="text-foreground/35" />
+                <span className="text-xs font-mono text-foreground/50">
+                  Trend —{' '}
+                  <span className="text-foreground/75">{selected.containerName}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSelect(selected)}
+                  className="ml-auto text-xs font-mono text-foreground/30 hover:text-foreground/60 transition-colors"
+                >
+                  ✕
+                </button>
+              </div>
               <TimeSeriesPanel
                 containerName={selected.containerName}
                 serverId={serverId}

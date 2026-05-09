@@ -254,6 +254,55 @@ public class PrometheusService
             .ToList();
     }
 
+    public async Task<ContainerMetricRangeResult> GetContainerMetricsRangeAsync(
+        string agentInstance, string containerName,
+        DateTimeOffset start, DateTimeOffset end, string step)
+    {
+        var result = new ContainerMetricRangeResult();
+        var metrics = new (string MetricName, string Field)[]
+        {
+            ("agent_container_cpu_percent",    "CpuPercent"),
+            ("agent_container_memory_percent", "MemoryPercent"),
+            ("agent_container_memory_used_mb", "MemoryUsedMb"),
+        };
+
+        var tasks = metrics.Select(async m =>
+        {
+            try
+            {
+                var query = $"{m.MetricName}{{instance='{agentInstance}',container_name='{containerName}'}}";
+                var url = $"/api/v1/query_range" +
+                          $"?query={Uri.EscapeDataString(query)}" +
+                          $"&start={start.ToUnixTimeSeconds()}" +
+                          $"&end={end.ToUnixTimeSeconds()}" +
+                          $"&step={Uri.EscapeDataString(step)}";
+
+                var response = await _http.GetFromJsonAsync<JsonElement>(url);
+                var series   = response.GetProperty("data").GetProperty("result");
+                if (series.GetArrayLength() == 0) return;
+
+                var points = series[0].GetProperty("values").EnumerateArray()
+                    .Select(v => new GpuTimeSeriesPoint
+                    {
+                        Timestamp = v[0].GetInt64(),
+                        Value     = double.TryParse(v[1].GetString(), out var d) ? Math.Round(d, 2) : 0,
+                    })
+                    .ToList();
+
+                switch (m.Field)
+                {
+                    case "CpuPercent":    result.CpuPercent    = points; break;
+                    case "MemoryPercent": result.MemoryPercent = points; break;
+                    case "MemoryUsedMb":  result.MemoryUsedMb  = points; break;
+                }
+            }
+            catch { }
+        });
+
+        await Task.WhenAll(tasks);
+        return result;
+    }
+
     private static bool IsHash(string name)
     {
         if (name.Length < 12) return false;
@@ -344,4 +393,11 @@ public class GpuContainerMetricRangeResult
     public string ContainerId { get; set; } = "";
     public string ContainerName { get; set; } = "";
     public List<GpuTimeSeriesPoint> MemoryUsedMb { get; set; } = new();
+}
+
+public class ContainerMetricRangeResult
+{
+    public List<GpuTimeSeriesPoint> CpuPercent    { get; set; } = new();
+    public List<GpuTimeSeriesPoint> MemoryPercent { get; set; } = new();
+    public List<GpuTimeSeriesPoint> MemoryUsedMb  { get; set; } = new();
 }

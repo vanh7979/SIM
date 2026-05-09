@@ -20,9 +20,9 @@
   --ws-bg-editor:  #0d1117;
   --ws-border:     rgba(255, 255, 255, 0.07);
   --ws-border-sub: rgba(255, 255, 255, 0.05);
-  --ws-text:       rgba(255, 255, 255, 0.80);
-  --ws-text-muted: rgba(255, 255, 255, 0.30);
-  --ws-text-dim:   rgba(255, 255, 255, 0.15);
+  --ws-text:       rgba(255, 255, 255, 0.95);
+  --ws-text-muted: rgba(255, 255, 255, 0.65);
+  --ws-text-dim:   rgba(255, 255, 255, 0.45);
   --ws-text-code:  #c9d1d9;
 }
 

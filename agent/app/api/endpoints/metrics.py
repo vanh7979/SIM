@@ -374,7 +374,41 @@ def generate_metrics() -> list[str]:
             for c in gpu_containers:
                 lines.append(_m("agent_gpu_container_memory_used_mb", {"container_id": c["container_id"], "container_name": c["container_name"]}, c["gpu_memory_used_mb"]))
 
-    # ── 12. SELF-TELEMETRY ────────────────────────────────────────────────────
+    # ── 12. DOCKER CONTAINER CPU / MEMORY ────────────────────────────────────
+    if _docker_svc:
+        try:
+            containers_with_stats = _docker_svc.get_containers_with_stats()
+            active = [
+                c for c in containers_with_stats
+                if c.get("cpu_percent") is not None and c.get("status") == "running"
+            ]
+            if active:
+                lines += [
+                    "# HELP agent_container_cpu_percent Container CPU usage percent",
+                    "# TYPE agent_container_cpu_percent gauge",
+                ]
+                for c in active:
+                    lines.append(_m("agent_container_cpu_percent", {"container_name": c["name"], "container_id": c["id"]}, c["cpu_percent"]))
+
+                lines += [
+                    "# HELP agent_container_memory_percent Container memory usage percent",
+                    "# TYPE agent_container_memory_percent gauge",
+                ]
+                for c in active:
+                    if c.get("memory_percent") is not None:
+                        lines.append(_m("agent_container_memory_percent", {"container_name": c["name"], "container_id": c["id"]}, c["memory_percent"]))
+
+                lines += [
+                    "# HELP agent_container_memory_used_mb Container memory used in MB",
+                    "# TYPE agent_container_memory_used_mb gauge",
+                ]
+                for c in active:
+                    if c.get("memory_used_mb") is not None:
+                        lines.append(_m("agent_container_memory_used_mb", {"container_name": c["name"], "container_id": c["id"]}, c["memory_used_mb"]))
+        except Exception:
+            pass
+
+    # ── 13. SELF-TELEMETRY ────────────────────────────────────────────────────
     lines += [
         "# HELP agent_metrics_collection_duration_seconds Time to scrape all metrics",
         "# TYPE agent_metrics_collection_duration_seconds gauge",

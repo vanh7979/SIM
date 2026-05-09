@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { reportsApi, type ContainerReportParams, type GpuReportParams } from '@/api/reports';
+export type { ContainerPrometheusRangeResponse } from '@/api/reports';
 
 const REPORT_KEY = 'container-report';
 
@@ -50,6 +51,21 @@ export function useGpuDailyReport(serverId: string, range: string, enabled = tru
     enabled: enabled && !!serverId,
     staleTime: 60_000,
     refetchInterval: 5 * 60_000,
+  });
+}
+
+export function useContainerPrometheusRange(
+  serverId: string,
+  containerName: string,
+  range: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ['container-prometheus-range', serverId, containerName, range],
+    queryFn: () => reportsApi.getContainerPrometheusRange(serverId, containerName, range),
+    enabled: enabled && !!serverId && !!containerName,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
   });
 }
 

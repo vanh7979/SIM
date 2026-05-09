@@ -5,6 +5,7 @@ using SIM.API.Filters;
 using SIM.Application.UseCases.Prometheus.Queries.GetServerMetrics;
 using SIM.Application.UseCases.Prometheus.Queries.GetServerStatus;
 using SIM.Application.UseCases.Prometheus.Queries.GetGpuPrometheus;
+using SIM.Application.UseCases.Prometheus.Queries.GetContainerPrometheusRange;
 using SIM.Application.UseCases.Prometheus.Queries.GetGpuPrometheusRange;
 
 namespace SIM.API.Controllers;
@@ -49,6 +50,23 @@ public class MetricsController : ControllerBase
     public async Task<IActionResult> GetGpuPrometheusRange(Guid serverId, [FromQuery] string range = "1h", CancellationToken ct = default)
     {
         var result = await _sender.Send(new GetGpuPrometheusRangeQuery { ServerId = serverId, Range = range }, ct);
+        return Ok(result);
+    }
+
+    [HttpGet("container/{serverId:guid}/range")]
+    [RequireServerAccess]
+    public async Task<IActionResult> GetContainerPrometheusRange(
+        Guid serverId,
+        [FromQuery] string containerName,
+        [FromQuery] string range = "1h",
+        CancellationToken ct = default)
+    {
+        var result = await _sender.Send(new GetContainerPrometheusRangeQuery
+        {
+            ServerId      = serverId,
+            ContainerName = containerName,
+            Range         = range,
+        }, ct);
         return Ok(result);
     }
 }

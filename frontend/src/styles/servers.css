@@ -82,14 +82,14 @@
   letter-spacing: 0.12em; text-transform: uppercase;
   background: var(--muted);
   border: 1px solid var(--border);
-  color: color-mix(in srgb, var(--foreground) 35%, transparent);
+  color: color-mix(in srgb, var(--foreground) 62%, transparent);
 }
 
 /* ─── Uptime label ───────────────────────────────────────────────────────── */
 .uptime-label {
   display: flex; align-items: center; gap: 4px;
   font-size: 10px; font-family: ui-monospace, monospace;
-  color: color-mix(in srgb, var(--foreground) 25%, transparent);
+  color: color-mix(in srgb, var(--foreground) 54%, transparent);
   margin-left: auto;
 }
 
@@ -98,15 +98,15 @@
   display: flex; align-items: center; gap: 6px;
   font-size: 10px; font-family: ui-monospace, monospace;
   text-transform: uppercase; letter-spacing: 0.18em;
-  color: color-mix(in srgb, var(--foreground) 30%, transparent);
+  color: color-mix(in srgb, var(--foreground) 58%, transparent);
 }
 .metric-value {
   font-size: 12px; font-family: ui-monospace, monospace;
   font-weight: 600; font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--foreground) 65%, transparent);
+  color: color-mix(in srgb, var(--foreground) 88%, transparent);
 }
 .metric-value.dim {
-  color: color-mix(in srgb, var(--foreground) 22%, transparent);
+  color: color-mix(in srgb, var(--foreground) 48%, transparent);
 }
 
 .metric-track {
@@ -125,10 +125,10 @@
 /* ─── Load avg ───────────────────────────────────────────────────────────── */
 .load-avg-text {
   font-size: 10px; font-family: ui-monospace, monospace;
-  color: color-mix(in srgb, var(--foreground) 22%, transparent);
+  color: color-mix(in srgb, var(--foreground) 52%, transparent);
 }
 .load-avg-value {
-  color: color-mix(in srgb, var(--foreground) 45%, transparent);
+  color: color-mix(in srgb, var(--foreground) 72%, transparent);
 }
 
 /* ─── Card divider ───────────────────────────────────────────────────────── */
@@ -152,12 +152,12 @@
   font-size: 12px; font-family: ui-monospace, monospace;
   background: transparent;
   border: 1px solid var(--border);
-  color: color-mix(in srgb, var(--foreground) 40%, transparent);
+  color: color-mix(in srgb, var(--foreground) 55%, transparent);
   cursor: pointer;
   transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
 .server-btn-icon:hover {
-  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+  color: color-mix(in srgb, var(--foreground) 88%, transparent);
   background: var(--muted);
 }
 
@@ -185,7 +185,7 @@
 .stat-counter-label {
   font-size: 10px; font-family: ui-monospace, monospace;
   text-transform: uppercase; letter-spacing: 0.2em;
-  color: color-mix(in srgb, var(--foreground) 28%, transparent);
+  color: color-mix(in srgb, var(--foreground) 58%, transparent);
   margin-top: 4px;
 }
 .stat-divider {
@@ -203,5 +203,5 @@
 .page-footer-note {
   font-size: 10px; font-family: ui-monospace, monospace;
   text-align: right; margin-top: 32px;
-  color: color-mix(in srgb, var(--foreground) 12%, transparent);
+  color: color-mix(in srgb, var(--foreground) 28%, transparent);
 }

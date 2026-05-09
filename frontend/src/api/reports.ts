@@ -49,6 +49,13 @@ export const reportsApi = {
     api
       .get<GpuPrometheusRangeResponse>(`/metrics/gpu/${serverId}/range`, { params: { range } })
       .then((r) => r.data),
+
+  getContainerPrometheusRange: (serverId: string, containerName: string, range: string) =>
+    api
+      .get<ContainerPrometheusRangeResponse>(`/metrics/container/${serverId}/range`, {
+        params: { containerName, range },
+      })
+      .then((r) => r.data),
 };
 
 export interface GpuContainerRealtimePrometheusDto {
@@ -97,4 +104,11 @@ export interface GpuCardPrometheusDto {
   powerDrawWatts: number;
   powerLimitWatts: number;
   fanSpeedPercent: number;
+}
+
+export interface ContainerPrometheusRangeResponse {
+  cpuPercent:    GpuTimeSeriesPointDto[];
+  memoryPercent: GpuTimeSeriesPointDto[];
+  memoryUsedMb:  GpuTimeSeriesPointDto[];
+  hasData:       boolean;
 }
