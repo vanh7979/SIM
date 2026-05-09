@@ -4,7 +4,7 @@ import { Loader2, Clock, ArrowUpDown, TrendingUp, Search, Activity, MemoryStick 
 import {
   AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Legend,
+  ResponsiveContainer,
 } from 'recharts';
 import { useContainerReport, useContainerPrometheusRange } from '@/hooks/useReports';
 import { useUiStore, resolveTheme } from '@/store/uiStore';
