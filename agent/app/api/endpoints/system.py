@@ -42,15 +42,14 @@ def restart_system_service(service_name: str):
 def get_service_logs(service_name: str, tail: int = 50):
     try:
         cmd = [
+            "nsenter", "-t", "1", "-m", "--",
             "journalctl", "-u", service_name, "-n", str(tail), "--no-pager"
         ]
-        env = {"SYSTEMD_IGNORE_CHROOT": "1", "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/run/dbus/system_bus_socket"}
         result = subprocess.run(
             cmd,
             capture_output=True,
             text=True,
             check=True,
-            env=env
         )
         return Response(content=result.stdout, media_type="text/plain")
     except subprocess.CalledProcessError as e:
