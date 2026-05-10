@@ -8,7 +8,7 @@ from typing import List, Dict, Any, Generator
 ALLOWED_DIRS = [
     Path("/opt").resolve(),
     Path("/etc").resolve(),
-    Path("/var/log").resolve(),
+    Path("/var").resolve(),
     Path("/home").resolve(),
     Path("/root").resolve(),
 ]

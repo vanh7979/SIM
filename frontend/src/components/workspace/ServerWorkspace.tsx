@@ -22,7 +22,7 @@ import { useTabs } from "@/hooks/useTabs";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import "@/styles/workspace.css";
 
-const ALLOWED_PATHS = ["/opt", "/etc", "/var/log", "/home", "/root"];
+const ALLOWED_PATHS = ["/opt", "/etc", "/var", "/home", "/root"];
 
 interface Props {
   serverId: string;
