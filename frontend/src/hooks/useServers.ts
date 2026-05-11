@@ -31,7 +31,7 @@ export function useServerDetail(serverId: string) {
       return list.find((s) => s.id === serverId) ?? null;
     },
     enabled: !!serverId,
-    refetchInterval: 30_000,
+    refetchInterval: 10_000,
   });
 }
 
