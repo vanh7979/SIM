@@ -15,8 +15,7 @@ const GRAFANA_HOST = '101.96.66.225';
 const GRAFANA_BASE = `http://${GRAFANA_HOST}:8001`;
 
 function buildServerDetailUrl(serverIpAddress: string, internalIp: string | undefined) {
-  // Nếu server này chính là máy chạy Grafana → Grafana thấy nó là localhost
-  const varServer = serverIpAddress === GRAFANA_HOST ? 'localhost' : (internalIp ?? 'localhost');
+  const varServer = serverIpAddress === GRAFANA_HOST ? '10.2.13.56' : (internalIp ?? serverIpAddress);
   return `${GRAFANA_BASE}/d/sim-server-detail/server-detail-observability?orgId=1&from=now-6h&to=now&timezone=browser&refresh=10s&var-server=${encodeURIComponent(varServer)}`;
 }
 
